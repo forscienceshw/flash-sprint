@@ -28,6 +28,21 @@ const yml = fs.readFileSync(latest, 'utf8');
 if (!yml.includes(exeName)) fail(`latest.yml 指向的不是 ${exeName}`);
 if (!yml.includes(version)) fail(`latest.yml 里的版本不是 ${version}`);
 
+/* 更新说明：优先用环境变量，否则读 RELEASE_NOTES.md 的正文。
+   之前在 version.json 里留过空 notes，客户端更新弹窗就没内容可显示。 */
+function readNotes() {
+  if (process.env.RELEASE_NOTES) return process.env.RELEASE_NOTES.trim().slice(0, 2000);
+  try {
+    const md = fs.readFileSync(path.join(ROOT, 'RELEASE_NOTES.md'), 'utf8');
+    return md
+      .replace(/^#+\s.*$/gm, '')          // 去掉标题行，弹窗自己会显示版本
+      .replace(/\*\*/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+      .slice(0, 2000);
+  } catch (e) { return ''; }
+}
+
 const info = {
   version,
   tag,
@@ -38,7 +53,7 @@ const info = {
   publishedAt: new Date().toISOString(),
   minVersion: '1.0.0',
   download: `https://github.com/forscienceshw/flash-sprint/releases/download/${tag}/${encodeURIComponent(exeName)}`,
-  notes: process.env.RELEASE_NOTES || ''
+  notes: readNotes()
 };
 fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify(info, null, 2), 'utf8');
 

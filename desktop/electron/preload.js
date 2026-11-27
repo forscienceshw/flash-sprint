@@ -21,10 +21,13 @@ contextBridge.exposeInMainWorld('HERMES', {
   platform: process.platform,
   boot,                                   // 启动时就拿到的设置（同步），避免首屏闪烁
   appInfo: () => call('app:info'),
+  setZoom: v => call('app:set-zoom', v),     // 桌面版用原生缩放，比 CSS zoom 更干净
   saveSettings: patch => call('settings:save', patch),
   resetSettings: section => call('settings:reset', section),
   pickDataDir: () => call('settings:pick-dir'),
+  useDecksDir: dir => call('settings:use-dir', dir),   // 传空 = 恢复默认位置
   openDataDir: () => call('settings:open-data'),
+  openDecksDir: () => call('settings:open-decks'),
   openLogDir: () => call('settings:open-log'),
 
   listDecks: () => call('decks:list'),

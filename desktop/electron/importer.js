@@ -27,13 +27,14 @@ async function parseDocx(file) {
 /* 老 .doc 是二进制，正规解析需要 Word；这里按 UTF-16LE 扫中文段落，能救回大部分文字 */
 function parseDoc(file) {
   const buf = fs.readFileSync(file);
-  let best = '';
+  let best = '', bestCn = 0;
   for (const enc of ['utf16le', 'utf8']) {
     const s = buf.toString(enc);
     const cn = (s.match(/[\u4e00-\u9fa5]/g) || []).length;
-    if (cn > best.length) best = cn > 50 ? s : best;
-    if (cn > 500) { best = s; break; }
+    if (cn > bestCn) { bestCn = cn; best = s; }   // 比的是"中文个数"，不是字符串长度
+    if (cn > 500) break;
   }
+  if (bestCn < 50) best = '';
   const cleaned = best
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '\n')
     .replace(/\n{3,}/g, '\n\n')

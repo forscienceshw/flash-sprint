@@ -59,6 +59,7 @@ button:active{transform:scale(.97)}
 .hidden{display:none!important}
 input[type=text],select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
 textarea{min-height:150px;font-size:13px;line-height:1.5}
+#newLimit{width:120px}                 /* 一个数字占满整行太压场 */
 label{font-size:13px;color:var(--sub);display:block;margin:10px 0 4px}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
@@ -459,7 +460,7 @@ function renderTypes() {
   const rushBad = s ? Object.keys(ST.rush || {}).filter(k => (ST.rush[k].r || 0) === 0 && (ST.rush[k].w || 0) > 0).length : 0;
   $('#tyHint').innerHTML = cur
     ? `只背 <b>${TY_NAME[cur.ty] || cur.ty}</b>：共 ${cur.tot} 张，没看过 ${cur.unseen} 张，已掌握 ${cur.ms} 张。`
-    : st.map(x => `${TY_NAME[x.ty] || x.ty} ${x.tot}（未学 ${x.unseen}）`).join('　·　')
+    : '点上面的题型只背一类，再点一次取消。'
       + (rushBad ? `<br>选择题里还有 <b>${rushBad}</b> 张从没答对过，点上面的「选择题速刷」可以只刷这些。` : '');
 }
 
@@ -1033,7 +1034,8 @@ function applySettings(s) {
   const preferDark = matchMedia('(prefers-color-scheme: dark)').matches;
   const dark = a.theme === 'dark' || ((a.theme === 'auto' || !a.theme) && preferDark);
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  document.documentElement.style.setProperty('--zoom', a.fontScale || 1);
+  // 桌面版用 Electron 的原生缩放（不影响 fixed 面板定位），网页版才用 CSS zoom
+  if (!window.HERMES) document.documentElement.style.setProperty('--zoom', a.fontScale || 1);
   document.documentElement.style.setProperty('--maxw', (a.maxWidth || 760) + 'px');
   document.documentElement.style.setProperty('--radius', (a.cardRadius || 14) + 'px');
   document.body.classList.toggle('no-anim', a.animations === false);
@@ -1044,7 +1046,8 @@ function applySettings(s) {
   if (Array.isArray(st.goodLong) && st.goodLong.length) GOOD_L = st.goodLong.map(d => d * 1440);
   if (st.masterAt) MASTER_AT = st.masterAt;
   if (typeof st.newLimit === 'number') { CFG.newLimit = st.newLimit; ST.cfg.newLimit = st.newLimit; }
-  if (st.mode) { CFG.mode = st.mode; ST.cfg.mode = st.mode; }
+  // 注意：不在这里覆盖 CFG.mode —— 首页切换的节奏存在 ST.cfg.mode 里，
+  // 每次保存别的设置都覆盖它，会让用户刚切的模式被悄悄改回去。
   save();
   renderHome();
 }

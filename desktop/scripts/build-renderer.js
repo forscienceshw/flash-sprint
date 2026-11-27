@@ -3,6 +3,7 @@
    网页版仍由 build.py 生成，两边共用同一个模板。 */
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const root = path.resolve(__dirname, '..', '..');
 const out = path.resolve(__dirname, '..', 'renderer');
@@ -26,6 +27,31 @@ function main() {
 
   // 不加 CSP：file:// 下的 'self' 语义在各版本不一致，曾导致外部脚本被拦成白屏。
   // 安全边界靠 contextIsolation + 关闭 nodeIntegration + preload 白名单，不靠 meta 标签。
+
+  /* 语法门禁：页面里一个括号写错，Electron 只会在渲染进程抛 SyntaxError，
+     表现为「窗口打开但一片空白」，构建日志却是绿的。这里先解析一遍，
+     有问题直接让构建失败 —— 修 bug 时吃过这个亏。 */
+  let bad = 0;
+  const check = (code, label) => {
+    try { new vm.Script(code, { filename: label }); }
+    catch (e) { console.error('✗ 语法错误 ' + label + '：' + e.message); bad++; }
+  };
+  const uiJs = path.join(out, 'desktop-ui.js');
+  if (fs.existsSync(uiJs)) check(fs.readFileSync(uiJs, 'utf8'), 'desktop-ui.js');
+  else { console.error('✗ 缺少 renderer/desktop-ui.js'); bad++; }
+  // 模板里的内联脚本也过一遍（src= 的外链脚本由上面单独检；application/json 数据块不是 JS，跳过）
+  const inline = /<script([^>]*)>([\s\S]*?)<\/script>/gi;
+  let m, n = 0;
+  while ((m = inline.exec(html)) !== null) {
+    const attrs = m[1] || '';
+    if (/\bsrc=/.test(attrs)) continue;
+    const t = (attrs.match(/\btype\s*=\s*["']([^"']+)["']/i) || [])[1];
+    if (t && !/^(text\/javascript|application\/javascript|module)$/i.test(t)) continue;
+    n++;
+    check(m[2], 'app.template.html 内联脚本#' + n);
+  }
+  if (/__DECKS__/.test(html)) { console.error('✗ 模板占位符 __DECKS__ 没被替换，题库会注入失败'); bad++; }
+  if (bad) { console.error('构建中止：先修好上面 ' + bad + ' 处再打包'); process.exit(1); }
 
   fs.mkdirSync(decksDir, { recursive: true });
   let copied = 0;

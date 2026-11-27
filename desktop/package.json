@@ -16,7 +16,6 @@
     "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
-    "electron-updater": "^6.3.9",
     "mammoth": "^1.8.0",
     "pdf-parse": "^1.1.1"
   },

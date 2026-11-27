@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, screen, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const store = require('./store');
@@ -97,6 +97,11 @@ function createWindow() {
 
   // --smoke：打包前跑一遍，确认页面能加载、题库能读出、设置和导入面板能打开
   if (process.argv.includes('--smoke')) {
+    // 渲染进程的报错默认不进终端，冒烟时必须转出来，否则只看到 SMOKE_FAIL 没法定位
+    win.webContents.on('console-message', (e, level, message) => {
+      console.log('RENDERER[' + level + '] ' + message);
+    });
+    win.webContents.on('preload-error', (e, p, err) => console.log('PRELOAD_ERROR ' + err.message));
     win.webContents.on('did-finish-load', async () => {
       try {
         const r = await win.webContents.executeJavaScript(`(async () => {
@@ -112,6 +117,11 @@ function createWindow() {
             out.panes = document.querySelectorAll('.pane').length;
             out.sheetOpen = document.getElementById('sheet').classList.contains('open');
             out.paneOn = (document.querySelector('.pane.on') || {}).id || '';
+            window.__DESKTOP_UI.openSettings('data');
+            const dn = document.getElementById('dirNow');
+            out.dirNow = dn ? dn.textContent : '';
+            out.dirBtns = !!document.getElementById('btPickDir') && !!document.getElementById('btResetDir');
+            window.__DESKTOP_UI.openSettings('appearance');
             window.__DESKTOP_UI.closeSettings();
             window.__DESKTOP_UI.openWizard();
             out.wizOpen = document.getElementById('wiz').classList.contains('open');
@@ -119,6 +129,9 @@ function createWindow() {
             window.__DESKTOP_UI.closeWizard();
           }
           out.version = window.__APP && document.querySelector('#aboutVer') ? document.querySelector('#aboutVer').textContent : '';
+          // 缩放滑块一度是「拖了没反应」，这里顺手验一下原生缩放真的落到窗口上
+          try { const z = await window.HERMES.setZoom(1.2); out.zoom = z && z.zoom; await window.HERMES.setZoom(1); }
+          catch (e) { out.zoom = 'err:' + e.message; }
           const pr = await window.HERMES.buildPrompt({ subject: '冒烟测试', types: ['essay'] });
           out.promptLen = (pr && pr.prompt || '').length;
           const dbg = await window.HERMES.appInfo();
@@ -127,13 +140,43 @@ function createWindow() {
         })()`);
         console.log('SMOKE_RESULT ' + JSON.stringify(r));
         const pass = r.ready && r.app && r.decks >= 5 && r.cards > 1000 && r.bar && r.panes >= 7 &&
-          r.sheetOpen && r.wizOpen && r.promptLen > 300;
+          r.sheetOpen && r.wizOpen && r.promptLen > 300 && r.zoom === 1.2 &&
+          r.dirBtns && /decks$/i.test(r.dirNow || '');
         console.log(pass ? 'SMOKE_OK' : 'SMOKE_FAIL');
         setTimeout(() => app.exit(pass ? 0 : 1), 200);
       } catch (e) {
         console.log('SMOKE_ERROR ' + (e && e.message));
         app.exit(1);
       }
+    });
+  }
+
+  /* 开发期截图：--shot 抓几张关键界面，用来肉眼过 UI（打包版不启用） */
+  if (!app.isPackaged && process.argv.some(a => a.startsWith('--shot'))) {
+    win.webContents.on('did-finish-load', async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const dir = path.resolve(__dirname, '..', '..', '_scratch', 'shots');
+      fs.mkdirSync(dir, { recursive: true });
+      const shots = [
+        ['home', ''],
+        ['settings-data', "window.__DESKTOP_UI.openSettings('data')"],
+        ['settings-llm', "window.__DESKTOP_UI.openSettings('llm')"],
+        ['settings-appearance', "window.__DESKTOP_UI.openSettings('appearance')"],
+        ['settings-study', "window.__DESKTOP_UI.openSettings('study')"],
+        ['settings-types', "window.__DESKTOP_UI.openSettings('types')"],
+        ['settings-update', "window.__DESKTOP_UI.openSettings('update')"],
+        ['settings-about', "window.__DESKTOP_UI.openSettings('about')"],
+        ['wizard', "window.__DESKTOP_UI.closeSettings();window.__DESKTOP_UI.openWizard()"],
+        ['prompt', "window.__DESKTOP_UI.closeWizard();window.__DESKTOP_UI.openPromptModal('【示例】把下面这段提示词贴到任意网页版大模型对话框里，它就会吐出符合格式的题库 JSON。')"]
+      ];
+      for (const [name, js] of shots) {
+        if (js) await win.webContents.executeJavaScript(js + ';true');
+        await wait(700);
+        const img = await win.webContents.capturePage();
+        fs.writeFileSync(path.join(dir, name + '.png'), img.toPNG());
+        console.log('SHOT ' + name);
+      }
+      app.exit(0);
     });
   }
 
@@ -203,7 +246,11 @@ function handle(ch, fn) {
   });
 }
 
-handle('app:info', () => Object.assign(store.publicView(), { decks: decks.listDecks() }));
+handle('app:info', () => Object.assign(store.publicView(), {
+  decks: decks.listDecks(),
+  decksDir: decks.userDir(),                                  // 当前生效的题库目录（可能是自定义的）
+  defaultDecksDir: path.join(app.getPath('userData'), 'decks')
+}));
 
 ipcMain.on('settings:sync', e => { e.returnValue = store.publicView(); });
 
@@ -223,7 +270,39 @@ handle('settings:pick-dir', async () => {
   const r = await dialog.showOpenDialog(win, { title: '选择题库存放目录', properties: ['openDirectory', 'createDirectory'] });
   return r.canceled ? { ok: false } : { ok: true, dir: r.filePaths[0] };
 });
+/* 切换题库目录。空参数 = 恢复默认位置。
+   旧目录里的 .json 不会自动搬，所以先问一句要不要复制 —— 不复制就会出现「题库全没了」的错觉。 */
+handle('settings:use-dir', async dir => {
+  const cur = decks.userDir();
+  const target = dir ? path.resolve(dir) : path.join(app.getPath('userData'), 'decks');
+  if (target === path.resolve(cur)) return { ok: false, error: '已经是这个目录了' };
+  let copied = 0, skipped = 0;
+  if (dir) {
+    const list = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.toLowerCase().endsWith('.json')) : []);
+    const oldFiles = list(cur);
+    if (oldFiles.length) {
+      const r = await dialog.showMessageBox(win, {
+        type: 'question', buttons: ['复制过去', '先留空', '取消'], defaultId: 0, cancelId: 2,
+        message: `要把现有的 ${oldFiles.length} 个题库复制到新目录吗？`,
+        detail: '不复制的话，新目录里看不到当前题库（原文件不会删，随时可以换回来）。'
+      });
+      if (r.response === 2) return { ok: false, canceled: true };
+      if (r.response === 0) {
+        fs.mkdirSync(target, { recursive: true });
+        oldFiles.forEach(f => {
+          const to = path.join(target, f);
+          if (fs.existsSync(to)) { skipped++; return; }
+          try { fs.copyFileSync(path.join(cur, f), to); copied++; } catch (e) { skipped++; }
+        });
+      }
+    }
+    fs.mkdirSync(target, { recursive: true });
+  }
+  const out = store.save({ data: { decksDir: dir ? target : '' } });
+  return { ok: true, data: out, copied, skipped };
+});
 handle('settings:open-data', () => { shell.openPath(store.userData()); return { ok: true }; });
+handle('settings:open-decks', () => { shell.openPath(decks.userDir()); return { ok: true }; });
 handle('settings:open-log', () => { shell.openPath(path.join(app.getPath('userData'), 'logs')); return { ok: true }; });
 
 handle('decks:list', () => ({ ok: true, decks: decks.listDecks() }));
@@ -299,13 +378,52 @@ handle('update:skip', version => {
 handle('update:open', url => { updater.openReleasePage(url); return { ok: true }; });
 handle('shell:open', url => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); return { ok: true }; });
 handle('app:version', () => ({ ok: true, version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome }));
+handle('app:set-zoom', s => {
+  const v = Math.min(1.3, Math.max(0.85, Number(s) || 1));
+  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(v);
+  return { ok: true, zoom: v };
+});
 
 /* ================= 启动 ================= */
 app.whenReady().then(() => {
   nativeTheme.themeSource = (store.load().appearance.theme === 'dark') ? 'dark' : (store.load().appearance.theme === 'light' ? 'light' : 'system');
+
+  /* 只写在环境变量里的代理（命令行启动、代理软件的"仅环境变量"模式）Chromium 默认不读，
+     更新包就会走直连 —— GitHub 的资产域名直连只有两百 KB/s，等于不能用。
+     系统代理本身仍然生效，这里只是把环境变量补上。 */
+  const envProxy = process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy;
+  if (envProxy) {
+    try { session.defaultSession.setProxy({ proxyRules: envProxy }); } catch (e) { log('proxy-set-failed', e.message); }
+  }
+
   buildMenu();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+
+  /* 自检：闪卡冲刺.exe --check-update [--download]
+     把检查更新/下载校验的真实结果打到 stdout，用户报「更新失败」时让他跑这个，
+     比在群里猜网络环境快。 */
+  if (process.argv.includes('--check-update')) {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    setTimeout(async () => {
+      let code = 0;
+      try {
+        const st = await updater.check({ manual: true, force: true });
+        console.log('UPDATE_CHECK ' + JSON.stringify(st));
+        if (st.status === 'error') code = 1;
+        if (process.argv.includes('--download')) {
+          const r = await updater.selfTestDownload();
+          console.log('UPDATE_DOWNLOAD ' + JSON.stringify(r));
+          if (!r.ok) code = 1;
+        }
+      } catch (e) {
+        console.log('UPDATE_ERROR ' + (e && e.message));
+        code = 1;
+      }
+      await wait(200);
+      app.exit(code);
+    }, 800);
+  }
 });
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

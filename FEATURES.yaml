@@ -25,10 +25,10 @@
   status: done
   since: 2026-11-27
   surfaces:
-    ui: ["#pane-appearance", "#themeRow", "#rgZoom", "#rgWidth", "#rgRadius", "#ckAnim"]
-    api: ["appearance.fontScale", "appearance.maxWidth"]
-    test: ["desktop/test/run.js"]
-  manual: 拖动缩放滑块，整个界面立刻变大且刷新后保持
+    ui: ["#pane-appearance", "#themeRow", "#rgZoom", "#rgWidth", "#rgRadius", "#ckAnim", "#rgZoomOut", "#rgWidthOut", "#rgRadiusOut"]
+    api: ["appearance.fontScale", "appearance.maxWidth", "app:set-zoom"]
+    test: ["desktop/test/run.js", "desktop/electron/main.js"]
+  manual: 拖动缩放滑块，整个界面立刻变大且刷新后保持；滑块右侧数值同步变成百分比 / px
 
 - id: settings-study
   title: 学习参数（模式、新卡上限、掌握阈值、四组间隔序列）
@@ -50,13 +50,13 @@
   manual: 关掉要点速判后首页按钮消失，重开恢复
 
 - id: settings-data
-  title: 数据管理（题库列表、导出、删除、进度导入导出、清空进度）
+  title: 数据管理（题库列表、自定义题库目录、导出、删除、进度导入导出、清空进度）
   status: done
   since: 2026-11-27
   surfaces:
-    ui: ["#pane-data", "#deckTable", "#btExportProg", "#btImportProg", "#btClearProg"]
-    api: ["decks:list", "decks:export", "decks:delete", "settings:open-data"]
-  manual: 导入一个题库后能在列表里导出成 json，删除后首页不再出现
+    ui: ["#pane-data", "#deckTable", "#btExportProg", "#btImportProg", "#btClearProg", "#dirNow", "#btPickDir", "#btResetDir", "#btOpenDecks"]
+    api: ["decks:list", "decks:export", "decks:delete", "settings:open-data", "settings:open-decks", "settings:pick-dir", "settings:use-dir", "decksDir"]
+  manual: 导入一个题库后能在列表里导出成 json，删除后首页不再出现；换个题库目录会把现有题库复制过去，切回来题库还在
 
 - id: settings-llm
   title: 大模型接入（服务商、baseURL、模型、Key 加密、生成参数、测试连接）
@@ -178,14 +178,14 @@
   manual: 网页版导出的进度文件能导入桌面版
 
 - id: updater
-  title: 自动更新（GitHub Releases + latest.yml，手动/自动检查）
+  title: 自动更新（api.github.com Releases，手动/自动检查、下载校验、安装向导）
   status: done
   since: 2026-11-27
   surfaces:
-    api: ["electron-updater", "checkForUpdates", "downloadUpdate", "quitAndInstall", "cmp("]
-    ui: ["#upbar", "#upGo", "#btCheck"]
-    test: ["desktop/test/run.js"]
-  manual: 装旧版后点检查更新，能下载新包并重启完成安装
+    api: ["api.github.com", "releases/latest", "release-assets", "selfTestDownload", "downloadAsset", "cmp(", "--check-update"]
+    ui: ["#upbar", "#upGo", "#btCheck", "#btInstall"]
+    test: ["desktop/test/run.js", "--check-update --download"]
+  manual: 装旧版后点检查更新，能下载新包并打开安装向导；--check-update --download 的 sha256 与 Release 一致
 
 - id: desktop-build
   title: 桌面版页面构建（模板复用、题库外置、图标生成）

@@ -22,10 +22,7 @@ const DEFAULTS = {
     goodSprint: [8, 20, 50, 120, 300, 600],
     badSprint: [1, 3],
     goodLong: [2, 4, 7, 15, 30, 60],
-    badLong: [1, 2],
-    dailyGoal: 0,           // 每日目标张数，0 = 不设
-    newFirst: true,         // 新卡优先
-    autoNext: false         // 答完自动下一张
+    badLong: [1, 2]
   },
   types: {
     defaultTy: '',          // 首页默认题型筛选
@@ -49,8 +46,7 @@ const DEFAULTS = {
     lastCheck: 0
   },
   data: {
-    decksDir: '',           // 自定义题库目录，空 = userData/decks
-    backupProgress: true
+    decksDir: ''            // 自定义题库目录，空 = userData/decks
   },
   window: { width: 1180, height: 880, x: null, y: null, maximized: false }
 };

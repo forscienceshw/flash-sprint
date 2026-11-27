@@ -40,6 +40,10 @@
 .fld .ctl.wide{width:100%;justify-self:stretch;grid-column:1/-1}
 .fld input[type=text],.fld input[type=password],.fld input[type=number],.fld select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
 .fld input[type=range]{width:100%}
+/* 滑块 + 实时数值：range 自己不显示当前值 */
+.rng{display:flex;align-items:center;gap:8px}
+.rng input[type=range]{flex:1;min-width:0}
+.rng output{flex:0 0 auto;min-width:38px;text-align:right;color:var(--sub)}
 .fld .sub2{display:flex;gap:6px}
 .fld .sub2 input{flex:1}
 .chk{display:flex;align-items:center;gap:8px;justify-content:flex-end;font-size:13px}

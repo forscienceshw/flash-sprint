@@ -42,8 +42,12 @@
     $('#dbUpdate').onclick = () => { checkUpdate(true); openSettings('update'); };
     $('#upLater').onclick = () => { up.classList.remove('show'); };
     $('#upSkip').onclick = () => { H.skipVersion(UPD.version); up.classList.remove('show'); };
-    $('#upGo').onclick = () => {
-      if (UPD.status === 'downloaded') return H.installUpdate();
+    $('#upGo').onclick = async () => {
+      if (UPD.status === 'downloaded') {
+        const r = await H.installUpdate();
+        if (r && r.ok === false) toast(r.error || '启动安装程序失败');
+        return;
+      }
       openSettings('update');
       doDownload();
     };
@@ -78,7 +82,7 @@
       const tab = $('.sheet-nav button.on').dataset.tab;
       if (!confirm('恢复「' + (TABS.find(t => t[0] === tab) || [])[1] + '」这一页的默认值？')) return;
       const r = await H.resetSettings(tab);
-      if (r.ok) { S = r.data.settings; APP.applySettings(S); renderPanes(); flash('已恢复默认'); }
+      if (r.ok) { S = r.data.settings; APP.applySettings(S); syncZoom(S); renderPanes(); flash('已恢复默认'); }
     };
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && sheet.classList.contains('open')) closeSettings();
@@ -110,11 +114,18 @@
     msgTimer = setTimeout(() => { el.textContent = '改完立刻生效，自动保存'; el.style.color = ''; }, 2600);
   }
 
+  // 缩放走原生接口，保存/重置之后都要重新套一次，否则界面回到默认比例但设置里显示的还是旧值
+  function syncZoom(s) {
+    const v = (s && s.appearance && s.appearance.fontScale) || 1;
+    if (H.setZoom) H.setZoom(v);
+  }
+
   async function patch(p, silent) {
     const r = await H.saveSettings(p);
     if (r && r.ok) {
       S = r.data.settings;
       APP.applySettings(S);
+      syncZoom(S);
       if (!silent) flash('已保存');
       return S;
     }
@@ -122,7 +133,34 @@
     return S;
   }
 
-  const range = (id, val, min, max, step) => `<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}">`;
+  /* 换题库目录：主进程负责复制文件并落盘，这里只负责把界面同步成新的状态 */
+  async function switchDeckDir(dir) {
+    const r = await H.useDecksDir(dir);
+    if (!r || !r.ok) {
+      if (r && r.canceled) return;
+      flash((r && r.error) || '切换失败', true);
+      return;
+    }
+    S = r.data.settings;
+    INFO = await H.appInfo();
+    renderValues();
+    await reloadDecks();
+    await refreshDecks();
+    flash(r.copied ? ('已切换，复制了 ' + r.copied + ' 个题库' + (r.skipped ? '（' + r.skipped + ' 个同名已跳过）' : '')) : '题库目录已切换');
+  }
+
+  // 滑块旁边挂一个实时数值：Element 的 range 本身不显示当前值，拖起来全靠猜。
+  // 单位跟着参数走（缩放是百分比、宽度圆角是 px），不然会出现「显示 1，说明写 100%」这种对不上。
+  const FMT = {
+    pct: v => Math.round(v * 100) + '%',
+    px: v => v + 'px',
+    num: v => String(v)
+  };
+  const range = (id, val, min, max, step, kind) => {
+    const k = kind || 'num';
+    return `<span class="rng"><input type="range" id="${id}" data-fmt="${k}" min="${min}" max="${max}" step="${step}" value="${val}">` +
+      `<output class="mono small" id="${id}Out">${FMT[k](val)}</output></span>`;
+  };
 
   function renderPanes() {
     const body = $('#sheetBody');
@@ -136,12 +174,12 @@
       <div class="ctl"><div class="pill-row" id="themeRow">
         <button data-v="auto">跟随系统</button><button data-v="light">浅色</button><button data-v="dark">深色</button>
       </div></div></div>
-    <div class="fld"><div class="lab"><b>界面缩放</b><div class="hint">字太小看不清时调这里（${Math.round((a.fontScale || 1) * 100)}%）</div></div>
-      <div class="ctl">${range('rgZoom', a.fontScale || 1, 0.85, 1.3, 0.05)}</div></div>
+    <div class="fld"><div class="lab"><b>界面缩放</b><div class="hint">字太小看不清时调这里，右侧是当前比例</div></div>
+      <div class="ctl">${range('rgZoom', a.fontScale || 1, 0.85, 1.3, 0.05, 'pct')}</div></div>
     <div class="fld"><div class="lab"><b>内容宽度</b><div class="hint">宽屏上一行太长会看串行</div></div>
-      <div class="ctl">${range('rgWidth', a.maxWidth || 760, 620, 1100, 20)}</div></div>
+      <div class="ctl">${range('rgWidth', a.maxWidth || 760, 620, 1100, 20, 'px')}</div></div>
     <div class="fld"><div class="lab"><b>卡片圆角</b></div>
-      <div class="ctl">${range('rgRadius', a.cardRadius || 14, 0, 22, 2)}</div></div>
+      <div class="ctl">${range('rgRadius', a.cardRadius || 14, 0, 22, 2, 'px')}</div></div>
     <div class="fld"><div class="lab"><b>过渡动画</b><div class="hint">关掉会更"硬"，老旧机器建议关</div></div>
       <div class="ctl"><label class="chk"><input type="checkbox" id="ckAnim" ${a.animations !== false ? 'checked' : ''}> 开启</label></div></div>
   </div>
@@ -191,6 +229,17 @@
 <div class="pane" id="pane-data">
   <h3>题库与数据</h3>
   <p class="lead">导入的题库存在本机，不联网、不上传。换电脑时用「导出」带走。</p>
+  <div class="sec">
+    <div class="t">题库目录</div>
+    <div class="fld"><div class="lab"><b>存放位置</b><div class="hint">默认在软件的数据目录里；想放网盘或多台电脑轮流用可以换地方（别两边同时改）</div></div>
+      <div class="ctl wide mono small" id="dirNow" style="text-align:left;word-break:break-all;line-height:1.7">…</div></div>
+    <div class="btns">
+      <button id="btPickDir">换个目录…</button>
+      <button id="btResetDir">恢复默认</button>
+      <button id="btOpenDecks">打开这个目录</button>
+    </div>
+    <div class="note plain">切换时会把现有题库复制过去（同名不覆盖）；原目录的文件不会删，换回来就行。</div>
+  </div>
   <div class="sec">
     <div class="t">题库（${deckList.length}）</div>
     <div id="deckTable" class="small">正在读取…</div>
@@ -263,7 +312,7 @@
   <p class="lead">一个单机运行的医学考点闪卡工具：间隔重复、要点速判、资料自动出题。</p>
   <div class="sec">
     <div class="fld"><div class="lab"><b>版本</b></div><div class="ctl mono" id="aboutVer">v${esc((INFO && INFO.version) || '')}</div></div>
-    <div class="fld"><div class="lab"><b>运行环境</b></div><div class="ctl mono small" id="aboutEnv">…</div></div>
+    <div class="fld"><div class="lab"><b>运行环境</b></div><div class="ctl wide mono small" id="aboutEnv" style="text-align:left">…</div></div>
     <div class="fld"><div class="lab"><b>数据目录</b></div><div class="ctl"><button id="btData2" style="width:100%">打开</button></div></div>
     <div class="fld"><div class="lab"><b>日志</b></div><div class="ctl"><button id="btLog2" style="width:100%">打开</button></div></div>
     <div class="fld"><div class="lab"><b>项目主页</b></div><div class="ctl"><button id="btGh" style="width:100%">GitHub</button></div></div>
@@ -281,6 +330,8 @@
     $$('#modeRow button').forEach(b => b.classList.toggle('on', (st.mode || 'sprint') === b.dataset.v));
     $$('#chanRow button').forEach(b => b.classList.toggle('on', (up.channel || 'stable') === b.dataset.v));
     const selTy = $('#selTy'); if (selTy) selTy.value = ty.defaultTy || '';
+    const dirNow = $('#dirNow');
+    if (dirNow) dirNow.textContent = (INFO && INFO.decksDir) || '（读取中）';
     const selProv = $('#selProv');
     if (selProv && !selProv.options.length) {
       const ps = (INFO && INFO.providers) || H.boot.providers || {};
@@ -291,11 +342,23 @@
   }
 
   function bindPanes() {
+    // 所有滑块的实时数值（见 range() 里的 <output id="xxxOut">）
+    $$('input[type="range"]').forEach(r => {
+      const out = document.getElementById(r.id + 'Out');
+      if (!out) return;
+      const f = FMT[r.dataset.fmt] || FMT.num;
+      r.addEventListener('input', () => { out.textContent = f(r.value); });
+    });
     // 外观
     $$('#themeRow button').forEach(b => b.onclick = () => { $$('#themeRow button').forEach(x => x.classList.remove('on')); b.classList.add('on'); patch({ appearance: { theme: b.dataset.v } }); });
     const zoom = $('#rgZoom'), width = $('#rgWidth'), radius = $('#rgRadius');
     const debounce = (fn, ms) => { let t; return v => { clearTimeout(t); t = setTimeout(() => fn(v), ms); }; };
-    zoom.oninput = () => { document.documentElement.style.setProperty('--zoom', zoom.value); zoom.closest('.fld').querySelector('.hint').textContent = '字太小看不清时调这里（' + Math.round(zoom.value * 100) + '%）'; };
+    zoom.oninput = () => {
+      // 桌面版交给 Electron 原生缩放（缩放整个窗口内容），网页版才用 CSS 变量；
+      // 两边同时上会叠成平方，拖动一格变两格。数值显示由通用 output 负责，这里不再改文案。
+      if (window.HERMES && H.setZoom) H.setZoom(+zoom.value);
+      else document.documentElement.style.setProperty('--zoom', zoom.value);
+    };
     zoom.onchange = debounce(() => patch({ appearance: { fontScale: +zoom.value } }, true), 150);
     width.oninput = () => document.documentElement.style.setProperty('--maxw', width.value + 'px');
     width.onchange = debounce(() => patch({ appearance: { maxWidth: +width.value } }, true), 150);
@@ -307,6 +370,7 @@
     $$('#modeRow button').forEach(b => b.onclick = () => {
       $$('#modeRow button').forEach(x => x.classList.remove('on')); b.classList.add('on');
       patch({ study: { mode: b.dataset.v } });
+      APP.CFG.mode = b.dataset.v; APP.ST.cfg.mode = b.dataset.v; APP.save();
       $$('.chip[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === b.dataset.v));
     });
     $('#numNew').onchange = e => patch({ study: { newLimit: Math.max(0, +e.target.value || 0) } });
@@ -320,13 +384,27 @@
     $('#txtGoodL').onchange = e => patch({ study: { goodLong: nums(e.target.value, [2, 4, 7, 15, 30, 60]) } });
     $('#txtBadL').onchange = e => patch({ study: { badLong: nums(e.target.value, [1, 2]) } });
 
-    // 题型
-    $('#selTy').onchange = e => patch({ types: { defaultTy: e.target.value } });
-    $('#ckPt').onchange = e => patch({ types: { ptEnabled: e.target.checked } });
+    // 题型：改完立刻套到首页，不用重启
+    $('#selTy').onchange = async e => {
+      await patch({ types: { defaultTy: e.target.value } });
+      APP.CFG.ty = e.target.value; APP.ST.cfg.ty = e.target.value; APP.save(); APP.renderHome();
+    };
+    $('#ckPt').onchange = async e => {
+      await patch({ types: { ptEnabled: e.target.checked } });
+      const btn = document.getElementById('rushPt');
+      if (btn) btn.style.display = e.target.checked ? '' : 'none';
+    };
 
     // 数据
     $('#btOpenData').onclick = () => H.openDataDir();
     $('#btOpenLog').onclick = () => H.openLogDir();
+    $('#btPickDir').onclick = async () => {
+      const r = await H.pickDataDir();
+      if (!r || !r.ok) return;                 // 用户取消选目录
+      await switchDeckDir(r.dir);
+    };
+    $('#btResetDir').onclick = () => switchDeckDir('');
+    $('#btOpenDecks').onclick = () => H.openDecksDir();
     $('#btExportProg').onclick = () => $('#mgExportProg').click();
     $('#btImportProg').onclick = () => $('#mgImportProg').click();
     $('#btClearProg').onclick = () => {
@@ -360,7 +438,6 @@
       else box.innerHTML = `<div class="note bad">失败：${esc((r && r.error) || '未知错误')}</div>`;
     };
     const temp = $('#rgTemp');
-    temp.oninput = () => { $('#tempLabel') && ($('#tempLabel').textContent = temp.value); };
     temp.onchange = () => patch({ llm: { temperature: +temp.value } }, true);
     $('#numMaxTok').onchange = e => patch({ llm: { maxTokens: +e.target.value || 4000 } });
     $('#numChunk').onchange = e => patch({ llm: { chunkChars: +e.target.value || 4000 } });
@@ -610,7 +687,12 @@
     setStep(1);
     refreshLlmNote();
   }
-  function closeWizard() { const w = document.getElementById('wiz'); if (w) w.classList.remove('open'); W.busy = false; }
+  function closeWizard() {
+    if (W.busy) H.cancelImport();          // 关窗 = 放弃这次生成，别让模型在后台继续烧 token
+    const w = document.getElementById('wiz');
+    if (w) w.classList.remove('open');
+    W.busy = false;
+  }
 
   function setStep(n) {
     W.step = Math.max(1, Math.min(3, n));
@@ -809,8 +891,8 @@
         $('#upGo').textContent = '下载并安装';
       } else if (UPD.status === 'downloaded') {
         up.classList.add('show');
-        $('#upText').innerHTML = `新版本 <b>v${esc(UPD.version)}</b> 已下载，重启即可完成安装`;
-        $('#upGo').textContent = '立即重启安装';
+        $('#upText').innerHTML = `新版本 <b>v${esc(UPD.version)}</b> 已下载，运行安装向导即可升级`;
+        $('#upGo').textContent = '打开安装向导';
       } else if (UPD.status === 'downloading') {
         up.classList.add('show');
         $('#upText').innerHTML = `正在下载 v${esc(UPD.version)}… <b>${UPD.percent || 0}%</b>`;
@@ -830,18 +912,26 @@
       none: ['ok', '已经是最新版'],
       available: ['ok', '发现新版本 v' + UPD.version + '，可以下载'],
       downloading: ['plain', '正在下载 ' + (UPD.percent || 0) + '%'],
-      downloaded: ['ok', 'v' + UPD.version + ' 已下载，点下面的按钮重启安装'],
+      downloaded: ['ok', 'v' + UPD.version + ' 已下载，点下面的按钮打开安装向导（程序会先退出，装完再打开）'],
       error: ['bad', UPD.error || '检查失败'],
       dev: ['plain', '开发模式下不检查更新'],
       skipped: ['plain', '已忽略 v' + UPD.version]
     };
     const [cls, text] = map[UPD.status] || ['plain', ''];
     box.innerHTML = `<div class="note ${cls}">${esc(text)}</div>` +
-      (UPD.status === 'downloaded' ? '<div class="btns"><button id="btInstall" class="btn-primary">重启并安装</button></div>' : '') +
+      (UPD.status === 'downloaded' ? '<div class="btns"><button id="btInstall" class="btn-primary">打开安装向导</button></div>' : '') +
+      (UPD.status === 'error' && UPD.version ? '<div class="btns"><button id="btRetry" class="btn-primary">重试下载</button><button id="btGoPage" class="btn-line">手动下载</button></div>' : '') +
       (UPD.status === 'available' ? '<div class="btns"><button id="btDl" class="btn-primary">下载更新</button></div>' : '') +
       (UPD.status === 'downloading' ? `<div class="prog"><i style="width:${UPD.percent || 0}%"></i></div>` : '');
-    const b1 = $('#btInstall'); if (b1) b1.onclick = () => H.installUpdate();
+    const b1 = $('#btInstall');
+    if (b1) b1.onclick = async () => {
+      const r = await H.installUpdate();
+      if (r && r.ok === false) toast(r.error || '启动安装程序失败');
+    };
     const b2 = $('#btDl'); if (b2) b2.onclick = doDownload;
+    // 下载/校验失败后给条退路：网络抖动重试一次，实在不行去 Release 页手动下
+    const b3 = $('#btRetry'); if (b3) b3.onclick = doDownload;
+    const b4 = $('#btGoPage'); if (b4) b4.onclick = () => H.openRelease(UPD.pageUrl || '');
   }
 
   function refreshUpdate() { renderValues(); renderUpdateBox(); }
@@ -853,6 +943,8 @@
     mountBar();
     mountSettings();
     APP.applySettings(S);
+    // 上次存的缩放要在首屏就生效，否则每次启动都得再拖一次滑块
+    syncZoom(S);
 
     // 题库：内置随包走，用户导入的从文件读
     await reloadDecks();
@@ -881,6 +973,12 @@
         log.scrollTop = log.scrollHeight;
       }
     });
+    // 首页切「冲刺/长期」时同步进设置，避免下次去设置页看到的是旧值
+    document.addEventListener('click', e => {
+      const b = e.target && e.target.closest ? e.target.closest('.chip[data-mode]') : null;
+      if (b && b.dataset.mode) H.saveSettings({ study: { mode: b.dataset.mode } }).catch(() => {});
+    }, true);
+
     H.on('menu:settings', () => openSettings('appearance'));
     H.on('menu:import-deck', () => pickJson());
     H.on('menu:import-material', () => openWizard());

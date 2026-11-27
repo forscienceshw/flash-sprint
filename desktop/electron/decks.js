@@ -126,7 +126,11 @@ function loadAll() {
   });
   listFiles(userDir()).forEach(f => {
     const d = normalizeDeck(readJson(path.join(userDir(), f)), path.basename(f, '.json'));
-    if (d && d.cards.length) { d.source = 'user'; out.push(d); }
+    if (!d || !d.cards.length) return;
+    d.source = 'user';
+    // 导入的题库和内置同名 → 以导入的为准，避免首页出现两个「内科学」
+    const i = out.findIndex(x => x.name === d.name);
+    if (i >= 0) out[i] = d; else out.push(d);
   });
   return out;
 }

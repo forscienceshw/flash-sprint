@@ -119,10 +119,15 @@ function createWindow() {
             window.__DESKTOP_UI.closeWizard();
           }
           out.version = window.__APP && document.querySelector('#aboutVer') ? document.querySelector('#aboutVer').textContent : '';
+          const pr = await window.HERMES.buildPrompt({ subject: '冒烟测试', types: ['essay'] });
+          out.promptLen = (pr && pr.prompt || '').length;
+          const dbg = await window.HERMES.appInfo();
+          out.deckNames = (dbg.decks || []).map(d => d.name).join(',');
           return out;
         })()`);
         console.log('SMOKE_RESULT ' + JSON.stringify(r));
-        const pass = r.ready && r.app && r.decks >= 5 && r.cards > 1000 && r.bar && r.panes >= 7 && r.sheetOpen && r.wizOpen;
+        const pass = r.ready && r.app && r.decks >= 5 && r.cards > 1000 && r.bar && r.panes >= 7 &&
+          r.sheetOpen && r.wizOpen && r.promptLen > 300;
         console.log(pass ? 'SMOKE_OK' : 'SMOKE_FAIL');
         setTimeout(() => app.exit(pass ? 0 : 1), 200);
       } catch (e) {

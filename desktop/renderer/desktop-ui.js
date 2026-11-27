@@ -262,7 +262,7 @@
   <h3>关于</h3>
   <p class="lead">一个单机运行的医学考点闪卡工具：间隔重复、要点速判、资料自动出题。</p>
   <div class="sec">
-    <div class="fld"><div class="lab"><b>版本</b></div><div class="ctl mono" id="aboutVer">…</div></div>
+    <div class="fld"><div class="lab"><b>版本</b></div><div class="ctl mono" id="aboutVer">v${esc((INFO && INFO.version) || '')}</div></div>
     <div class="fld"><div class="lab"><b>运行环境</b></div><div class="ctl mono small" id="aboutEnv">…</div></div>
     <div class="fld"><div class="lab"><b>数据目录</b></div><div class="ctl"><button id="btData2" style="width:100%">打开</button></div></div>
     <div class="fld"><div class="lab"><b>日志</b></div><div class="ctl"><button id="btLog2" style="width:100%">打开</button></div></div>
@@ -366,7 +366,7 @@
     $('#numChunk').onchange = e => patch({ llm: { chunkChars: +e.target.value || 4000 } });
     $('#numConc').onchange = e => patch({ llm: { concurrency: Math.min(4, Math.max(1, +e.target.value || 2)) } });
     $('#numTimeout').onchange = e => patch({ llm: { timeout: (Math.min(600, Math.max(30, +e.target.value || 180))) * 1000 } });
-    $('#btPrompt').onclick = () => openPromptModal('');
+    $('#btPrompt').onclick = async () => openPromptModal(await promptFromMain('', ''));
     $('#btPromptHelp').onclick = () => showPromptHelp();
 
     // 更新
@@ -502,7 +502,7 @@
       $('#imX').onclick = () => m.classList.remove('open');
       $('#imMat').onclick = () => { m.classList.remove('open'); openWizard(); };
       $('#imJson').onclick = () => { m.classList.remove('open'); pickJson(); };
-      $('#imPrompt').onclick = () => { m.classList.remove('open'); openPromptModal(''); };
+      $('#imPrompt').onclick = async () => { m.classList.remove('open'); openPromptModal(await promptFromMain('', '')); };
     }
     m.classList.add('open');
   }
@@ -639,7 +639,7 @@
       el.innerHTML = '还没填 API Key。<button class="btn-line" id="wizGoLlm" style="margin-left:6px;padding:3px 9px">去设置</button>' +
         '<button class="btn-line" id="wizGoPrompt" style="margin-left:6px;padding:3px 9px">用网页版生成（免费）</button>';
       const a = $('#wizGoLlm'); if (a) a.onclick = () => { closeWizard(); openSettings('llm'); };
-      const b = $('#wizGoPrompt'); if (b) b.onclick = () => openPromptModal(buildPromptLocal());
+      const b = $('#wizGoPrompt'); if (b) b.onclick = async () => openPromptModal(await promptFromMain(W.name, W.text));
     }
   }
 
@@ -769,11 +769,16 @@
     $('#wizPreview').innerHTML = prev || '<div class="note plain">没有可预览的题</div>';
   }
 
-  function buildPromptLocal() {
-    const types = ($$('#wizTypes input:checked') || []).map(x => x.value);
-    const map = { essay: '论述题', nm: '名词解释', fill: '填空题', qa: '小问答', mc: '选择题' };
-    const material = W.text ? W.text.slice(0, 12000) : '';
-    return window.__PROMPT_TEMPLATE ? '' : '';
+  /* 提示词由主进程用同一份格式规范生成，避免前后端两套模板不一致 */
+  async function promptFromMain(subject, text) {
+    const types = $$('#wizTypes input:checked').length ? $$('#wizTypes input:checked').map(x => x.value) : ['essay', 'nm', 'fill', 'qa'];
+    const r = await H.buildPrompt({
+      subject: subject || '复习资料',
+      types,
+      materialText: String(text || '').slice(0, 12000)
+    });
+    if (!r || !r.ok) { toast('生成提示词失败'); return ''; }
+    return r.prompt;
   }
 
   /* ---------- 更新 ---------- */

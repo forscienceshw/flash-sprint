@@ -13,6 +13,7 @@ Windows 桌面版（Electron），也可以直接用单文件网页版。
 | `generated/portable/闪卡冲刺-1.0.0/` | **打包好的绿色版**，不安装直接跑 | 双击里面的 `闪卡冲刺.exe` |
 | `generated/release/FlashSprint-Setup-1.0.0.exe` | **安装包**，就是 GitHub Release 上那个 | 双击安装，会建桌面和开始菜单快捷方式 |
 | `generated/release/latest.yml`、`version.json` | 跟安装包一起上传的更新元数据 | 不用手动碰 |
+| `generated/release/win-unpacked/` | 打包时解出来的中间目录，内容与便携版相同 | 可忽略；系统扫描占用时删不掉，下次打包会覆盖 |
 | `generated/site/闪卡冲刺.html` | 网页版成品，单文件、题库已内嵌 | 双击用浏览器打开 |
 | `generated/shots/` | 各界面截图，验收时看的 | 看 |
 | `src/` | 网页版源码：模板、生成脚本、测试 | 改完跑 `python src/build.py` |

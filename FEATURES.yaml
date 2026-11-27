@@ -201,7 +201,8 @@
   status: done
   since: 2026-11-27
   surfaces:
-    api: ["electron-builder", "nsis", "artifactName"]
+    config: ["electron-builder", "nsis", "artifactName"]   # 都在 desktop/package.json 里
+    ui: ["FlashSprint-Setup-1.0.0.exe"]
   manual: 装到干净目录能启动，卸载后重装进度还在
 
 - id: web-build

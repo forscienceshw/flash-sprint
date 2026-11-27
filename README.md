@@ -25,6 +25,9 @@ Windows 桌面版（Electron），也可以直接用单文件网页版。
 
 一句话记法：**`data` 是原料，`src` / `desktop` 是做法，`generated` 是成品。**
 
+> `generated/` 与 `_scratch/` 只在本地存在（已 gitignore），仓库里只有源码、数据和文档；
+> 想要现成的安装包请直接去 Releases 下载。
+
 ## 它解决什么问题
 
 考前一夜，重点太多、时间太少。传统的"看一遍"没有提取练习，看完就忘；

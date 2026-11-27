@@ -140,9 +140,13 @@ function writePointer(app, dir) {
   return { ok: false, error: '写不了目录记录文件：' + ((lastErr && lastErr.message) || '未知原因') };
 }
 
+/* 迁移时跳过的东西：全是可再生的缓存/日志，以及历次下载的安装包。
+   `updates` 尤其不能搬 —— 旧目录里常常躺着好几个 84 MB 的 Setup，
+   一起复制过去既拖慢首次启动，又在新目录里留一堆没用的旧安装包。 */
 const SKIP_DIRS = new Set([
   'Cache', 'Code Cache', 'GPUCache', 'DawnCache', 'DawnGraphiteCache', 'DawnWebGPUCache',
-  'ShaderCache', 'GrShaderCache', 'GraphiteDawnCache', 'Crashpad', 'crash', 'logs', 'session'
+  'ShaderCache', 'GrShaderCache', 'GraphiteDawnCache', 'Crashpad', 'crash', 'logs', 'session',
+  'updates'
 ]);
 
 /* 复制数据目录（跳过可再生的缓存）。force=false，不覆盖目标已有文件。 */

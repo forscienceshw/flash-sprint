@@ -189,16 +189,19 @@ const updater = require('../electron/updater');
   ok(datadir.resolve(fakeApp).source === 'portable', '有 portable.txt 时按绿色版处理');
   ok(datadir.resolve(fakeApp).dir === path.join(exeDir, 'data'), '绿色版数据放在 exe 同级 data 目录');
 
-  // 复制时跳过缓存，且不覆盖目标已有文件
+  // 复制时跳过缓存与旧安装包，且不覆盖目标已有文件
   fs.mkdirSync(path.join(root, 'src', 'Cache'), { recursive: true });
   fs.mkdirSync(path.join(root, 'src', 'decks'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'src', 'updates'), { recursive: true });
   fs.writeFileSync(path.join(root, 'src', 'settings.json'), '{"a":1}');
   fs.writeFileSync(path.join(root, 'src', 'decks', 'd.json'), '{"name":"a"}');
   fs.writeFileSync(path.join(root, 'src', 'Cache', 'big.bin'), 'x');
+  fs.writeFileSync(path.join(root, 'src', 'updates', 'Setup-1.0.1.exe'), 'x');
   const n = datadir.copyTree(path.join(root, 'src'), path.join(root, 'dst'));
-  ok(n === 2, '复制数据目录时跳过 Cache', '复制了 ' + n + ' 个');
+  ok(n === 2, '复制数据目录时跳过 Cache 与 updates', '复制了 ' + n + ' 个');
   ok(fs.existsSync(path.join(root, 'dst', 'settings.json')) && fs.existsSync(path.join(root, 'dst', 'decks', 'd.json')), '设置与题库被复制过去');
   ok(!fs.existsSync(path.join(root, 'dst', 'Cache')), '缓存目录没有被复制');
+  ok(!fs.existsSync(path.join(root, 'dst', 'updates')), '历次下载的安装包没有跟着搬（84 MB 很占地方）');
 
   // 旧目录迁移
   fs.mkdirSync(path.join(root, 'appdata', '闪卡冲刺'), { recursive: true });

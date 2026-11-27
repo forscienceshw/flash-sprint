@@ -1,7 +1,7 @@
 {
   "name": "flash-sprint",
   "productName": "闪卡冲刺",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "医学考点闪卡：间隔重复、要点速判、资料一键生成题库",
   "main": "electron/main.js",
   "author": {

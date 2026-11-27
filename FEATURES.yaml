@@ -50,13 +50,23 @@
   manual: 关掉要点速判后首页按钮消失，重开恢复
 
 - id: settings-data
-  title: 数据管理（题库列表、自定义题库目录、导出、删除、进度导入导出、清空进度）
+  title: 数据管理（题库列表、数据目录、导出、删除、进度导入导出、清空进度）
   status: done
   since: 2026-11-27
   surfaces:
-    ui: ["#pane-data", "#deckTable", "#btExportProg", "#btImportProg", "#btClearProg", "#dirNow", "#btPickDir", "#btResetDir", "#btOpenDecks"]
-    api: ["decks:list", "decks:export", "decks:delete", "settings:open-data", "settings:open-decks", "settings:pick-dir", "settings:use-dir", "decksDir"]
-  manual: 导入一个题库后能在列表里导出成 json，删除后首页不再出现；换个题库目录会把现有题库复制过去，切回来题库还在
+    ui: ["#pane-data", "#deckTable", "#btExportProg", "#btImportProg", "#btClearProg", "#dirNow", "#btPickDir", "#btOpenDecks"]
+    api: ["decks:list", "decks:export", "decks:delete", "settings:open-data"]
+  manual: 导入一个题库后能在列表里导出成 json，删除后首页不再出现
+
+- id: data-dir
+  title: 数据目录可配置（安装时选、不默认写 C 盘、换位置自动迁移并重启）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    ui: ["#dirNow", "#btPickDir", "installer.nsh"]
+    api: ["datadir:info", "datadir:pick", "datadir:change", "app:restart", "data-dir.txt", "portable.txt"]
+    test: ["desktop/test/run.js"]
+  manual: 安装时选 E://闪卡数据，装完 C 盘不出现 %APPDATA%\闪卡冲刺，题库与进度都在 E 盘；在设置里换目录会复制数据并重启
 
 - id: settings-llm
   title: 大模型接入（服务商、baseURL、模型、Key 加密、生成参数、测试连接）
@@ -197,12 +207,12 @@
   manual: 跑完脚本后 desktop/renderer/index.html 与 decks/ 都在
 
 - id: package-nsis
-  title: NSIS 安装包（可选安装目录、桌面快捷方式、卸载保留数据）
+  title: NSIS 安装包（可选安装目录与数据目录、桌面快捷方式、卸载保留数据）
   status: done
   since: 2026-11-27
   surfaces:
     config: ["electron-builder", "nsis", "artifactName"]   # 都在 desktop/package.json 里
-    ui: ["FlashSprint-Setup-1.0.0.exe"]
+    ui: ["FlashSprint-Setup-<版本>.exe", "data-dir.txt"]
   manual: 装到干净目录能启动，卸载后重装进度还在
 
 - id: web-build

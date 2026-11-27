@@ -8,8 +8,15 @@ const llm = require('./llm');
 const prompt = require('./prompt');
 const importer = require('./importer');
 const updater = require('./updater');
+const datadir = require('./datadir');
 
 const isDev = !app.isPackaged;
+
+/* 数据目录必须在最前面定下来：晚一步 Chromium 就会先在 %APPDATA% 建缓存目录。
+   开发态保持 Electron 默认，免得踩到自己的真实数据。 */
+const DATA_DIR = isDev
+  ? { dir: app.getPath('userData'), source: 'dev' }
+  : datadir.apply(app);
 let win = null;
 let logFile = null;
 let importJob = null;
@@ -120,7 +127,7 @@ function createWindow() {
             window.__DESKTOP_UI.openSettings('data');
             const dn = document.getElementById('dirNow');
             out.dirNow = dn ? dn.textContent : '';
-            out.dirBtns = !!document.getElementById('btPickDir') && !!document.getElementById('btResetDir');
+            out.dirBtns = !!document.getElementById('btPickDir') && !!document.getElementById('btOpenDecks');
             window.__DESKTOP_UI.openSettings('appearance');
             window.__DESKTOP_UI.closeSettings();
             window.__DESKTOP_UI.openWizard();
@@ -141,7 +148,7 @@ function createWindow() {
         console.log('SMOKE_RESULT ' + JSON.stringify(r));
         const pass = r.ready && r.app && r.decks >= 5 && r.cards > 1000 && r.bar && r.panes >= 7 &&
           r.sheetOpen && r.wizOpen && r.promptLen > 300 && r.zoom === 1.2 &&
-          r.dirBtns && /decks$/i.test(r.dirNow || '');
+          r.dirBtns && r.dirNow === app.getPath('userData');
         console.log(pass ? 'SMOKE_OK' : 'SMOKE_FAIL');
         setTimeout(() => app.exit(pass ? 0 : 1), 200);
       } catch (e) {
@@ -266,40 +273,58 @@ handle('settings:save', patch => {
   return { ok: true, data: out };
 });
 handle('settings:reset', section => ({ ok: true, data: store.reset(section) }));
+/* 切换数据目录：把现有数据复制过去 → 写指针 → 重启。
+   只在打包版可用；开发态的 userData 是临时的，换了没意义。 */
+handle('datadir:info', () => ({
+  ok: true,
+  current: app.getPath('userData'),
+  source: DATA_DIR.source,
+  pointer: path.join(path.dirname(app.getPath('exe')), datadir.POINTER),
+  portable: DATA_DIR.source === 'portable',
+  canChange: !isDev,
+  legacy: path.join(app.getPath('appData'), app.getName())
+}));
+
+handle('datadir:pick', async () => {
+  const r = await dialog.showOpenDialog(win, {
+    title: '选择数据目录（题库、进度、设置都放这里）',
+    defaultPath: path.dirname(app.getPath('userData')),
+    properties: ['openDirectory', 'createDirectory']
+  });
+  return r.canceled ? { ok: false } : { ok: true, dir: r.filePaths[0] };
+});
+
+handle('datadir:change', async dir => {
+  if (isDev) return { ok: false, error: '开发模式不支持切换数据目录' };
+  if (!dir || !path.isAbsolute(dir)) return { ok: false, error: '路径不对' };
+  const target = path.resolve(dir);
+  const cur = path.resolve(app.getPath('userData'));
+  if (target === cur) return { ok: false, error: '已经是这个目录了' };
+  if (!datadir.isWritableDir(target)) return { ok: false, error: '这个目录写不进去，换一个试试' };
+
+  const r = await dialog.showMessageBox(win, {
+    type: 'question', buttons: ['迁移并重启', '取消'], defaultId: 0, cancelId: 1,
+    message: '要把现有数据搬到新目录吗？',
+    detail: `从：${cur}\n到：${target}\n\n题库、进度、设置会一起复制过去（缓存不复制），完成后软件自动重启。`
+  });
+  if (r.response !== 0) return { ok: false, canceled: true };
+
+  const copied = datadir.copyTree(cur, target);
+  if (!fs.existsSync(path.join(target, 'settings.json'))) {
+    return { ok: false, error: '复制没完成，数据目录没换（原数据没动）' };
+  }
+  const w = datadir.writePointer(app, target);
+  if (!w.ok) return { ok: false, error: w.error };
+  return { ok: true, dir: target, copied, pointer: w.file };
+});
+
+handle('app:restart', () => { setTimeout(() => { app.relaunch(); app.exit(0); }, 300); return { ok: true }; });
+
+/* 旧版把题库目录单独做成一个设置项，现在整个数据目录都能换，这个入口就多余了。
+   保留 handler 是为了已装旧版的用户升级后旧接口不至于报错。 */
 handle('settings:pick-dir', async () => {
   const r = await dialog.showOpenDialog(win, { title: '选择题库存放目录', properties: ['openDirectory', 'createDirectory'] });
   return r.canceled ? { ok: false } : { ok: true, dir: r.filePaths[0] };
-});
-/* 切换题库目录。空参数 = 恢复默认位置。
-   旧目录里的 .json 不会自动搬，所以先问一句要不要复制 —— 不复制就会出现「题库全没了」的错觉。 */
-handle('settings:use-dir', async dir => {
-  const cur = decks.userDir();
-  const target = dir ? path.resolve(dir) : path.join(app.getPath('userData'), 'decks');
-  if (target === path.resolve(cur)) return { ok: false, error: '已经是这个目录了' };
-  let copied = 0, skipped = 0;
-  if (dir) {
-    const list = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.toLowerCase().endsWith('.json')) : []);
-    const oldFiles = list(cur);
-    if (oldFiles.length) {
-      const r = await dialog.showMessageBox(win, {
-        type: 'question', buttons: ['复制过去', '先留空', '取消'], defaultId: 0, cancelId: 2,
-        message: `要把现有的 ${oldFiles.length} 个题库复制到新目录吗？`,
-        detail: '不复制的话，新目录里看不到当前题库（原文件不会删，随时可以换回来）。'
-      });
-      if (r.response === 2) return { ok: false, canceled: true };
-      if (r.response === 0) {
-        fs.mkdirSync(target, { recursive: true });
-        oldFiles.forEach(f => {
-          const to = path.join(target, f);
-          if (fs.existsSync(to)) { skipped++; return; }
-          try { fs.copyFileSync(path.join(cur, f), to); copied++; } catch (e) { skipped++; }
-        });
-      }
-    }
-    fs.mkdirSync(target, { recursive: true });
-  }
-  const out = store.save({ data: { decksDir: dir ? target : '' } });
-  return { ok: true, data: out, copied, skipped };
 });
 handle('settings:open-data', () => { shell.openPath(store.userData()); return { ok: true }; });
 handle('settings:open-decks', () => { shell.openPath(decks.userDir()); return { ok: true }; });
@@ -386,6 +411,12 @@ handle('app:set-zoom', s => {
 
 /* ================= 启动 ================= */
 app.whenReady().then(() => {
+  /* 从旧版升级过来时，C 盘那份数据自动接过来一次，避免「题库和进度像是丢了」 */
+  if (!isDev && DATA_DIR.dir) {
+    const mv = datadir.adoptLegacy(app, DATA_DIR.dir);
+    if (mv.adopted) log('已从旧数据目录迁移', mv.from, '文件数', mv.copied);
+    else if (mv.error) log('迁移旧数据失败', mv.error);
+  }
   nativeTheme.themeSource = (store.load().appearance.theme === 'dark') ? 'dark' : (store.load().appearance.theme === 'light' ? 'light' : 'system');
 
   /* 只写在环境变量里的代理（命令行启动、代理软件的"仅环境变量"模式）Chromium 默认不读，

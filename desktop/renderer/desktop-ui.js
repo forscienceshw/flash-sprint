@@ -134,21 +134,6 @@
   }
 
   /* 换题库目录：主进程负责复制文件并落盘，这里只负责把界面同步成新的状态 */
-  async function switchDeckDir(dir) {
-    const r = await H.useDecksDir(dir);
-    if (!r || !r.ok) {
-      if (r && r.canceled) return;
-      flash((r && r.error) || '切换失败', true);
-      return;
-    }
-    S = r.data.settings;
-    INFO = await H.appInfo();
-    renderValues();
-    await reloadDecks();
-    await refreshDecks();
-    flash(r.copied ? ('已切换，复制了 ' + r.copied + ' 个题库' + (r.skipped ? '（' + r.skipped + ' 个同名已跳过）' : '')) : '题库目录已切换');
-  }
-
   // 滑块旁边挂一个实时数值：Element 的 range 本身不显示当前值，拖起来全靠猜。
   // 单位跟着参数走（缩放是百分比、宽度圆角是 px），不然会出现「显示 1，说明写 100%」这种对不上。
   const FMT = {
@@ -227,18 +212,17 @@
 </div>
 
 <div class="pane" id="pane-data">
-  <h3>题库与数据</h3>
-  <p class="lead">导入的题库存在本机，不联网、不上传。换电脑时用「导出」带走。</p>
+  <h3>数据与存储</h3>
+  <p class="lead">题库、复习进度、设置、缓存都放在同一个目录里，默认在软件所在的盘，不占 C 盘。换电脑时用「导出」带走。</p>
   <div class="sec">
-    <div class="t">题库目录</div>
-    <div class="fld"><div class="lab"><b>存放位置</b><div class="hint">默认在软件的数据目录里；想放网盘或多台电脑轮流用可以换地方（别两边同时改）</div></div>
+    <div class="t">数据目录</div>
+    <div class="fld"><div class="lab"><b>当前位置</b><div class="hint">题库、进度、设置、缓存都在这里；换位置会连数据一起搬过去并重启</div></div>
       <div class="ctl wide mono small" id="dirNow" style="text-align:left;word-break:break-all;line-height:1.7">…</div></div>
     <div class="btns">
-      <button id="btPickDir">换个目录…</button>
-      <button id="btResetDir">恢复默认</button>
+      <button id="btPickDir">换个位置…</button>
       <button id="btOpenDecks">打开这个目录</button>
     </div>
-    <div class="note plain">切换时会把现有题库复制过去（同名不覆盖）；原目录的文件不会删，换回来就行。</div>
+    <div class="note plain" id="dirHint">切换时会把现有数据复制过去（缓存不复制），完成后软件自动重启；原目录的文件不会删。</div>
   </div>
   <div class="sec">
     <div class="t">题库（${deckList.length}）</div>
@@ -252,7 +236,7 @@
       <button id="btImportProg">导入复习进度</button>
       <button class="danger" id="btClearProg">清空复习进度</button>
     </div>
-    <div class="note plain">进度存在本机浏览器存储里；换电脑 / 重装前先导出。</div>
+    <div class="note plain">进度存在本机数据目录里；换电脑 / 重装前先导出。</div>
   </div>
 </div>
 
@@ -331,7 +315,7 @@
     $$('#chanRow button').forEach(b => b.classList.toggle('on', (up.channel || 'stable') === b.dataset.v));
     const selTy = $('#selTy'); if (selTy) selTy.value = ty.defaultTy || '';
     const dirNow = $('#dirNow');
-    if (dirNow) dirNow.textContent = (INFO && INFO.decksDir) || '（读取中）';
+    if (dirNow) dirNow.textContent = (INFO && INFO.userData) || '（读取中）';
     const selProv = $('#selProv');
     if (selProv && !selProv.options.length) {
       const ps = (INFO && INFO.providers) || H.boot.providers || {};
@@ -399,12 +383,15 @@
     $('#btOpenData').onclick = () => H.openDataDir();
     $('#btOpenLog').onclick = () => H.openLogDir();
     $('#btPickDir').onclick = async () => {
-      const r = await H.pickDataDir();
+      const r = await H.pickDataRoot();
       if (!r || !r.ok) return;                 // 用户取消选目录
-      await switchDeckDir(r.dir);
+      const c = await H.changeDataDir(r.dir);
+      if (!c || !c.ok) { if (c && !c.canceled) toast(c.error || '切换失败'); return; }
+      $('#dirNow').textContent = c.dir;
+      $('#dirHint').textContent = `已复制 ${c.copied || 0} 个文件，正在重启…`;
+      H.restartApp();
     };
-    $('#btResetDir').onclick = () => switchDeckDir('');
-    $('#btOpenDecks').onclick = () => H.openDecksDir();
+    $('#btOpenDecks').onclick = () => H.openDataDir();
     $('#btExportProg').onclick = () => $('#mgExportProg').click();
     $('#btImportProg').onclick = () => $('#mgImportProg').click();
     $('#btClearProg').onclick = () => {

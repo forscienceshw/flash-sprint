@@ -153,6 +153,63 @@ const updater = require('../electron/updater');
   ok(prompt.systemPrompt().includes('不许编造'), '系统提示词包含防编造约束');
 }
 
+/* 9. 数据目录解析（决定会不会偷偷写 C 盘） */
+{
+  const datadir = require('../electron/datadir');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'flashsprint-dd-'));
+  const exeDir = path.join(root, 'app');
+  fs.mkdirSync(exeDir, { recursive: true });
+
+  const fakeApp = {
+    getPath: (k) => {
+      if (k === 'exe') return path.join(exeDir, '闪卡冲刺.exe');
+      if (k === 'documents') return path.join(root, 'docs');
+      if (k === 'appData') return path.join(root, 'appdata');
+      return root;
+    },
+    getName: () => '闪卡冲刺'
+  };
+
+  // 指针文件优先
+  fs.writeFileSync(path.join(exeDir, 'data-dir.txt'), path.join(root, 'mydata'), 'utf8');
+  ok(datadir.resolve(fakeApp).source === 'pointer', '优先读 exe 旁的 data-dir.txt');
+  ok(datadir.resolve(fakeApp).dir === path.join(root, 'mydata'), '指针文件里的路径被采用');
+
+  // NSIS 写的是 GBK，得能认出来
+  const gbk = Buffer.from([0x45, 0x3a, 0x5c, 0xc9, 0xc1, 0xbf, 0xa8, 0xca, 0xfd, 0xbe, 0xdd]); // E:\闪卡数据
+  ok(datadir.decodeText(gbk) === 'E:\\闪卡数据', 'GBK 编码的路径能正确解码', datadir.decodeText(gbk));
+  ok(datadir.decodeText(Buffer.from('\uFEFFE:\\a', 'utf8')) === 'E:\\a', '带 BOM 的 UTF-8 能去掉 BOM');
+
+  // 命令行参数最高优先级
+  ok(datadir.resolve(fakeApp, ['x.exe', '--data-dir=' + path.join(root, 'cli')]).dir === path.join(root, 'cli'), '命令行的 --data-dir 覆盖指针文件');
+
+  // 绿色版标记：数据跟着 exe 走
+  fs.unlinkSync(path.join(exeDir, 'data-dir.txt'));
+  fs.writeFileSync(path.join(exeDir, 'portable.txt'), '1');
+  ok(datadir.resolve(fakeApp).source === 'portable', '有 portable.txt 时按绿色版处理');
+  ok(datadir.resolve(fakeApp).dir === path.join(exeDir, 'data'), '绿色版数据放在 exe 同级 data 目录');
+
+  // 复制时跳过缓存，且不覆盖目标已有文件
+  fs.mkdirSync(path.join(root, 'src', 'Cache'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'src', 'decks'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'src', 'settings.json'), '{"a":1}');
+  fs.writeFileSync(path.join(root, 'src', 'decks', 'd.json'), '{"name":"a"}');
+  fs.writeFileSync(path.join(root, 'src', 'Cache', 'big.bin'), 'x');
+  const n = datadir.copyTree(path.join(root, 'src'), path.join(root, 'dst'));
+  ok(n === 2, '复制数据目录时跳过 Cache', '复制了 ' + n + ' 个');
+  ok(fs.existsSync(path.join(root, 'dst', 'settings.json')) && fs.existsSync(path.join(root, 'dst', 'decks', 'd.json')), '设置与题库被复制过去');
+  ok(!fs.existsSync(path.join(root, 'dst', 'Cache')), '缓存目录没有被复制');
+
+  // 旧目录迁移
+  fs.mkdirSync(path.join(root, 'appdata', '闪卡冲刺'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'appdata', '闪卡冲刺', 'settings.json'), '{"b":2}');
+  const target = path.join(root, 'fresh');
+  const mv = datadir.adoptLegacy(fakeApp, target);
+  ok(mv.adopted === true && fs.existsSync(path.join(target, 'settings.json')), '首次启动会把 C 盘旧数据接过来');
+
+  fs.rmSync(root, { recursive: true, force: true });
+}
+
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
 process.exit(fail ? 1 : 0);

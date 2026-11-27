@@ -24,8 +24,10 @@ contextBridge.exposeInMainWorld('HERMES', {
   setZoom: v => call('app:set-zoom', v),     // 桌面版用原生缩放，比 CSS zoom 更干净
   saveSettings: patch => call('settings:save', patch),
   resetSettings: section => call('settings:reset', section),
-  pickDataDir: () => call('settings:pick-dir'),
-  useDecksDir: dir => call('settings:use-dir', dir),   // 传空 = 恢复默认位置
+  dataDirInfo: () => call('datadir:info'),
+  pickDataRoot: () => call('datadir:pick'),
+  changeDataDir: dir => call('datadir:change', dir),
+  restartApp: () => call('app:restart'),
   openDataDir: () => call('settings:open-data'),
   openDecksDir: () => call('settings:open-decks'),
   openLogDir: () => call('settings:open-log'),

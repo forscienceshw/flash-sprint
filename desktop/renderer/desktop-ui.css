@@ -1,0 +1,122 @@
+/* 桌面外壳独有样式。网页版不加载这个文件，所以这里的规则不用迁就单文件体积。 */
+.deskbar{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.deskbar .brand{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.deskbar .brand i{width:8px;height:8px;border-radius:3px;background:var(--brand);display:inline-block}
+.deskbar .grow{flex:1}
+.deskbar button{font-size:12.5px;padding:6px 11px;border-radius:8px}
+.deskbar .badge{display:inline-block;min-width:6px;height:6px;border-radius:99px;background:var(--bad);margin-left:5px;vertical-align:1px}
+.upbar{display:none;align-items:center;gap:10px;padding:9px 12px;margin:0 0 10px;border-radius:10px;background:var(--chip);border:1px solid var(--brand);font-size:13px}
+.upbar.show{display:flex}
+.upbar .grow{flex:1}
+.upbar button{font-size:12.5px;padding:5px 10px}
+
+.sheet{position:fixed;inset:0;z-index:120;background:var(--bg);display:none;flex-direction:column}
+.sheet.open{display:flex}
+.sheet-head{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.sheet-head h2{font-size:16px;margin:0;font-weight:600}
+.sheet-head .grow{flex:1}
+.sheet-head .x{border:none;background:transparent;font-size:20px;padding:2px 8px;color:var(--sub)}
+.sheet-main{flex:1;display:flex;min-height:0}
+.sheet-nav{width:186px;flex:none;border-right:1px solid var(--line);padding:12px 10px;overflow:auto;background:var(--panel)}
+.sheet-nav button{display:block;width:100%;text-align:left;border:none;background:transparent;padding:9px 12px;border-radius:9px;font-size:13.5px;color:var(--sub);margin-bottom:2px}
+.sheet-nav button.on{background:var(--chip);color:var(--brand);font-weight:600}
+.sheet-nav button:hover{background:var(--chip)}
+.sheet-body{flex:1;overflow:auto;padding:18px 22px 60px}
+.sheet-foot{padding:10px 20px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--sub)}
+.sheet-foot .grow{flex:1}
+
+.pane{display:none;max-width:760px}
+.pane.on{display:block}
+.pane h3{font-size:14px;margin:0 0 4px;font-weight:600}
+.pane .lead{font-size:12.5px;color:var(--sub);margin:0 0 14px;line-height:1.6}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.sec>.t{font-size:13px;font-weight:600;margin:0 0 10px}
+.fld{display:grid;grid-template-columns:1fr 240px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.fld:first-of-type{border-top:none}
+.fld .lab{font-size:13px}
+.fld .lab b{font-weight:600}
+.fld .hint{font-size:11.5px;color:var(--sub);margin-top:2px;line-height:1.5}
+.fld .ctl{justify-self:end;width:240px}
+.fld .ctl.wide{width:100%;justify-self:stretch;grid-column:1/-1}
+.fld input[type=text],.fld input[type=password],.fld input[type=number],.fld select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+.fld input[type=range]{width:100%}
+.fld .sub2{display:flex;gap:6px}
+.fld .sub2 input{flex:1}
+.chk{display:flex;align-items:center;gap:8px;justify-content:flex-end;font-size:13px}
+.chk input{width:17px;height:17px;accent-color:var(--brand)}
+.pill-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill-row button{padding:6px 11px;font-size:12.5px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--sub)}
+.pill-row button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btns button{font-size:13px;padding:8px 14px}
+.btn-line{background:transparent}
+.danger{color:var(--bad);border-color:var(--bad)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+
+.note{border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.6;margin-top:8px;background:var(--tipbg);color:var(--tipink)}
+.note.ok{background:rgba(18,153,107,.1);color:var(--ok)}
+.note.bad{background:rgba(217,58,58,.1);color:var(--bad)}
+.note.plain{background:var(--chip);color:var(--sub)}
+
+/* 导入向导 */
+.wiz{position:fixed;inset:0;z-index:130;background:var(--bg);display:none;flex-direction:column}
+.wiz.open{display:flex}
+.wiz-head{display:flex;align-items:center;gap:14px;padding:13px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.wiz-head h2{font-size:15px;margin:0;font-weight:600}
+.steps{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--sub)}
+.steps span{display:flex;align-items:center;gap:5px}
+.steps i{width:18px;height:18px;border-radius:99px;background:var(--line);color:var(--sub);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px}
+.steps span.on{color:var(--brand)}
+.steps span.on i{background:var(--brand);color:#fff}
+.steps span.done i{background:var(--ok);color:#fff}
+.wiz-head .grow{flex:1}
+.wiz-body{flex:1;overflow:auto;padding:18px 22px 30px}
+.wiz-body .inner{max-width:860px;margin:0 auto}
+.wiz-foot{padding:11px 20px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:10px;align-items:center}
+.wiz-foot .grow{flex:1}
+.wiz-foot .stat{font-size:12.5px;color:var(--sub)}
+.wstep{display:none}
+.wstep.on{display:block}
+
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;background:var(--panel);transition:.15s}
+.drop.hot{border-color:var(--brand);background:var(--chip)}
+.drop b{font-size:14px;display:block;margin-bottom:4px}
+.drop .small{margin-top:6px}
+.filelist{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.fitem{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:13px}
+.fitem .grow{flex:1;min-width:0}
+.fitem .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fitem .meta{font-size:11.5px;color:var(--sub)}
+.fitem .bad{color:var(--bad);font-size:11.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 .sec{margin:0}
+.chkline{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.chkline label{display:flex;align-items:center;gap:6px;font-size:13px;margin:0;color:var(--ink)}
+.chkline input{width:16px;height:16px;accent-color:var(--brand)}
+.prog{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.prog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--ok));transition:.25s}
+.log{max-height:190px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:11.5px;color:var(--sub);font-family:ui-monospace,Consolas,monospace;line-height:1.7}
+.preview{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel);font-size:13px}
+.preview .q{font-weight:600;margin-bottom:4px}
+.preview .a{white-space:pre-wrap;color:var(--sub);font-size:12.5px;line-height:1.6}
+.preview .tag{font-size:11px;color:var(--brand);background:var(--chip);border-radius:6px;padding:1px 7px;margin-right:6px}
+textarea.prompt{width:100%;min-height:260px;font-size:12px;line-height:1.65;font-family:ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px}
+
+/* 小弹窗 */
+.modal{position:fixed;inset:0;z-index:140;background:rgba(20,24,32,.42);display:none;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.modal .box{background:var(--panel);border-radius:14px;border:1px solid var(--line);width:min(760px,100%);max-height:86vh;display:flex;flex-direction:column;overflow:hidden}
+.modal .box header{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;font-size:14px;font-weight:600}
+.modal .box header .grow{flex:1}
+.modal .box .body{padding:14px 16px;overflow:auto}
+.modal .box footer{padding:11px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.modal .box footer .grow{flex:1}
+
+@media(max-width:980px){
+  .sheet-main{flex-direction:column}
+  .sheet-nav{width:auto;display:flex;gap:6px;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line);padding:8px 10px}
+  .sheet-nav button{width:auto;white-space:nowrap;margin:0}
+  .fld{grid-template-columns:1fr}
+  .fld .ctl{justify-self:stretch;width:100%}
+  .grid2{grid-template-columns:1fr}
+}

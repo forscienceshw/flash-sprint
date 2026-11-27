@@ -1,0 +1,223 @@
+# 功能清单：唯一判据是「能在代码里搜到」
+# status: planned | doing | done | broken | dropped
+- id: desktop-window
+  title: 桌面窗口（记忆尺寸位置、单实例、外链走系统浏览器）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["BrowserWindow", "requestSingleInstanceLock", "setWindowOpenHandler"]
+    ui: ["minWidth: 900"]
+    test: ["desktop/electron/main.js"]
+  manual: 拖大窗口后重启，尺寸保持；再双击一次图标不会开第二个窗口
+  notes: 上次的坐标如果落在已拔掉的显示器上会自动回落到默认位置
+
+- id: desktop-menu
+  title: 原生菜单（导入、设置、检查更新、日志、关于）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["Menu.buildFromTemplate", "menu:settings", "menu:check-update"]
+    ui: ["CmdOrCtrl+,"]
+  manual: 菜单「视图 → 设置」能打开设置面板
+
+- id: settings-appearance
+  title: 外观设置（主题、缩放、内容宽度、圆角、动画）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    ui: ["#pane-appearance", "#themeRow", "#rgZoom", "#rgWidth", "#rgRadius", "#ckAnim"]
+    api: ["appearance.fontScale", "appearance.maxWidth"]
+    test: ["desktop/test/run.js"]
+  manual: 拖动缩放滑块，整个界面立刻变大且刷新后保持
+
+- id: settings-study
+  title: 学习参数（模式、新卡上限、掌握阈值、四组间隔序列）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    ui: ["#pane-study", "#numMaster", "#txtGoodS", "#txtBadS", "#txtGoodL", "#txtBadL"]
+    api: ["study.masterAt", "study.goodSprint", "applySettings"]
+    test: ["desktop/test/run.js"]
+  manual: 把掌握阈值改成 3，连点两次「会了」不应划到已掌握
+
+- id: settings-types
+  title: 题型偏好（默认筛选、要点速判开关）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    ui: ["#pane-types", "#selTy", "#ckPt"]
+    api: ["types.ptEnabled", "types.defaultTy"]
+  manual: 关掉要点速判后首页按钮消失，重开恢复
+
+- id: settings-data
+  title: 数据管理（题库列表、导出、删除、进度导入导出、清空进度）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    ui: ["#pane-data", "#deckTable", "#btExportProg", "#btImportProg", "#btClearProg"]
+    api: ["decks:list", "decks:export", "decks:delete", "settings:open-data"]
+  manual: 导入一个题库后能在列表里导出成 json，删除后首页不再出现
+
+- id: settings-llm
+  title: 大模型接入（服务商、baseURL、模型、Key 加密、生成参数、测试连接）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    ui: ["#pane-llm", "#selProv", "#txtBase", "#txtModel", "#txtKey", "#btTest", "#numChunk", "#numConc"]
+    api: ["llm:test", "safeStorage", "llm.apiKey"]
+    test: ["desktop/test/run.js"]
+  manual: 填错 Key 点测试，应显示 401 的中文解释；填对显示耗时与模型名
+
+- id: settings-update
+  title: 更新设置（自动检查、通道、手动检查、下载进度、重启安装）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    ui: ["#pane-update", "#btCheck", "#ckAuto", "#chanRow", "#upBox"]
+    api: ["update:check", "update:download", "update:install", "update:status"]
+    test: ["desktop/test/run.js"]
+  manual: 点检查更新，无新版本时提示「已经是最新版」
+
+- id: settings-about
+  title: 关于页（版本、运行环境、数据与日志目录、项目主页）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    ui: ["#pane-about", "#aboutVer", "#aboutEnv", "#btGh"]
+    api: ["app:version"]
+  manual: 关于页显示的版本与安装包版本一致
+
+- id: deck-builtin
+  title: 内置五科题库（外/妇/内/儿/神内，1387 张）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["builtinDir", "renderer/decks"]
+    ui: ["#deckChips"]
+    test: ["desktop/electron/main.js"]
+  manual: 首次启动首页题库数为 5、总卡数 1387
+
+- id: deck-import-json
+  title: 导入 JSON 题库（本地校验、重复题干拦截、同名不覆盖）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["decks:save", "validateDeck", "safeName"]
+    ui: ["#imJson", "#deckTable"]
+    test: ["desktop/test/run.js"]
+  manual: 导入带 4 个选项的选择题，选项与答案索引都对
+
+- id: material-parse
+  title: 复习资料解析（docx / 旧 doc / pdf / txt / md，GBK 兜底）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["parseDocx", "parsePdf", "parseDoc", "TextDecoder('gbk')", "import:parse"]
+    ui: ["#fileList", "#dropZone"]
+    test: ["desktop/test/run.js"]
+  manual: 拖一份 docx 进去，字数与 WPS 里统计接近；扫描版 PDF 应提示需要 OCR
+
+- id: material-generate
+  title: 分块调模型生成题库（并发、重试、去重、进度日志、可取消）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["generate", "splitChunks", "import:generate", "import:cancel", "import:progress"]
+    ui: ["#wizProg", "#wizLog", "#wizCancel"]
+    test: ["desktop/test/run.js"]
+  manual: 用一份 2 万字的资料生成，中途点取消，已生成的题仍在结果页
+
+- id: material-prompt
+  title: 无 API 用户的推荐提示词（复制 / 存 txt / 用法说明）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["recommendPrompt", "import:prompt"]
+    ui: ["#pmText", "#pmCopy", "#pmFile", "#helpModal"]
+    test: ["desktop/test/run.js"]
+  manual: 复制提示词到网页版模型，返回的 JSON 能直接被「导入 JSON」吃下
+
+- id: study-srs
+  title: 间隔重复主体（新卡/复习、掌握判定、断点续背）
+  status: done
+  since: 2026-10-27
+  surfaces:
+    api: ["planBatch", "ensureQueue", "MASTER_AT", "goodIv"]
+    ui: ["#startBtn", "#grade"]
+    test: ["domtest.js"]
+  manual: 背几张后返回首页再进来，仍停在同一张
+
+- id: rush-mc
+  title: 选择题速刷（连刷原题、答错多来几遍）
+  status: done
+  since: 2026-10-27
+  surfaces:
+    api: ["startRush", "rushAnswer", "rushNext"]
+    ui: ["#rushBtn"]
+    test: ["domtest.js"]
+  manual: 速刷结束页「再来一轮」不会串成论述题
+
+- id: rush-pt
+  title: 论述要点速判（题干→要点四选一，干扰项取同科真实分点）
+  status: done
+  since: 2026-10-30
+  surfaces:
+    api: ["ty: 'pt'", "build_point_cards", "startRush(false, 'pt')"]
+    ui: ["#rushPt"]
+    test: ["domtest.js"]
+  manual: 选项都在 26 字以内、一眼能读完
+
+- id: progress-persist
+  title: 进度持久化与迁移（老 ID 迁移、导入导出、桌面端剔除题库）
+  status: done
+  since: 2026-10-27
+  surfaces:
+    api: ["migrateKeys", "packState", "srs_progress"]
+    ui: ["#mgExportProg", "#mgImportProg"]
+    test: ["domtest.js"]
+  manual: 网页版导出的进度文件能导入桌面版
+
+- id: updater
+  title: 自动更新（GitHub Releases + latest.yml，手动/自动检查）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["electron-updater", "checkForUpdates", "downloadUpdate", "quitAndInstall", "cmp("]
+    ui: ["#upbar", "#upGo", "#btCheck"]
+    test: ["desktop/test/run.js"]
+  manual: 装旧版后点检查更新，能下载新包并重启完成安装
+
+- id: desktop-build
+  title: 桌面版页面构建（模板复用、题库外置、图标生成）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["build-renderer.js", "make_icon.py", "DESKTOP_ASSETS"]
+    test: ["desktop/scripts/build-renderer.js"]
+  manual: 跑完脚本后 desktop/renderer/index.html 与 decks/ 都在
+
+- id: package-nsis
+  title: NSIS 安装包（可选安装目录、桌面快捷方式、卸载保留数据）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["electron-builder", "nsis", "artifactName"]
+  manual: 装到干净目录能启动，卸载后重装进度还在
+
+- id: web-build
+  title: 网页版单文件构建（题库内嵌、双击即用）
+  status: done
+  since: 2026-10-27
+  surfaces:
+    api: ["build.py", "__DECKS__"]
+    test: ["domtest.js"]
+  manual: 闪卡冲刺.html 直接双击能背，不依赖本地服务
+
+- id: smoke-test
+  title: 真窗口冒烟（题库加载、设置页、导入向导可打开）
+  status: done
+  since: 2026-11-27
+  surfaces:
+    api: ["--smoke", "SMOKE_OK", "__READY"]
+    test: ["desktop/electron/main.js"]
+  manual: 命令退出码 0 且输出 SMOKE_OK

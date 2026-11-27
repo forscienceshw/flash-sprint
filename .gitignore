@@ -1,0 +1,72 @@
+# ---- 依赖与虚拟环境（可随时重建，不提交）----
+node_modules/
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.tox/
+
+# ---- 构建与缓存产物 ----
+dist/
+build/
+.next/
+.nuxt/
+.turbo/
+.parcel-cache/
+.sass-cache/
+coverage/
+htmlcov/
+*.tsbuildinfo
+
+# ---- 生成物与临时文件（本项目的约定）----
+generated/
+_scratch/
+_tmp/
+.tmp/
+.cache/
+
+# ---- 一次性脚本与调试残留 ----
+_dbg*
+_tmp*
+_fix*
+_check*
+_probe*
+_scratch*
+out_*.txt
+dump*.txt
+tmp_*
+*.bak
+*.tmp
+*.orig
+*.swp
+~$*
+*副本*
+*拷贝*
+未命名*
+
+# ---- 日志 ----
+*.log
+logs/
+
+# ---- 系统与编辑器 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.local
+
+# ---- 敏感信息 ----
+.env
+.env.local
+*.key
+*.pem
+
+# ---- 项目私有数据 / 历史残留 ----
+.workbuddy/

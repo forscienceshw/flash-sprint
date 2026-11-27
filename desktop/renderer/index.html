@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>闪卡冲刺 · 间隔重复背考点</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --ink:#1c2028; --sub:#6b7280; --line:#e3e6ea;
+  --brand:#2f6fed; --ok:#12996b; --warn:#e0a106; --bad:#d93a3a;
+  --chip:#eef2fb; --tipbg:#fff8e6; --tipink:#8a6100;
+}
+[data-theme="dark"]{
+  --bg:#15181d; --panel:#1d2128; --ink:#e8eaed; --sub:#9aa2ad; --line:#2c323b;
+  --brand:#5b8cff; --ok:#2fbf8f; --warn:#f0bd3a; --bad:#ff6b6b;
+  --chip:#232a35; --tipbg:#2b2617; --tipink:#f2d38a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+.wrap{max-width:var(--maxw,760px);margin:0 auto;padding:14px 14px 90px}
+body{zoom:var(--zoom,1)}
+.card{border-radius:var(--radius,14px)}
+body.no-anim *{transition:none!important;animation:none!important}
+h1{font-size:19px;margin:6px 0 2px}
+.sub{color:var(--sub);font-size:13px;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px;transition:.12s}
+button:active{transform:scale(.97)}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn-warn{background:var(--warn);border-color:var(--warn);color:#fff}
+.btn-bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn-ghost{background:transparent}
+.pill{display:inline-block;background:var(--chip);color:var(--brand);border-radius:999px;padding:2px 10px;font-size:12px;margin-right:6px}
+.pill.gray{color:var(--sub)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--ok));width:0;transition:.3s}
+.stats{display:flex;gap:14px;font-size:12px;color:var(--sub);flex-wrap:wrap}
+.stats b{color:var(--ink);font-size:14px}
+#q{font-size:17px;font-weight:600;margin:12px 0 6px;white-space:pre-wrap}
+#a{font-size:14.5px;white-space:pre-wrap;border-top:1px dashed var(--line);padding-top:12px;margin-top:10px;display:none}
+#a .ln{margin:0 0 5px}
+.tip{background:var(--tipbg);color:var(--tipink);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
+.expbox{background:var(--tipbg);border-left:3px solid var(--brand);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:10px;line-height:1.65}
+.expbox .expt{font-weight:700;color:var(--brand);margin:8px 0 2px}
+.expbox .expt:first-child{margin-top:0}
+.expbox .expp{margin:0 0 4px;color:var(--ink);white-space:pre-wrap}
+.peekrow{margin-top:10px}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opt{text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14.5px;line-height:1.5;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+.opt.long{font-size:13px;line-height:1.45}
+.opt.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt.dim{opacity:.55}
+.grade{display:flex;gap:8px;margin-top:14px}
+.grade button{flex:1;padding:13px 0;font-weight:600;font-size:15px}
+.kbd{color:var(--sub);font-size:11.5px;text-align:center;margin-top:8px}
+.hidden{display:none!important}
+input[type=text],select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
+textarea{min-height:150px;font-size:13px;line-height:1.5}
+label{font-size:13px;color:var(--sub);display:block;margin:10px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+th{color:var(--sub);font-weight:500}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--sub)}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.chrow{padding:7px 9px;border-radius:9px;cursor:pointer;margin-bottom:2px}
+.chrow:hover{background:var(--chip)}
+.chrow.on{background:var(--chip);box-shadow:inset 0 0 0 1px var(--brand)}
+.chtop{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.chrow .bar{margin:4px 0 0;height:6px}
+.small{font-size:12px;color:var(--sub)}
+.warnbox{background:var(--tipbg);color:var(--tipink);border-radius:8px;padding:8px 10px;font-size:12.5px;margin-top:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:70px;background:rgba(0,0,0,.82);color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+#toast.show{opacity:1}
+</style>
+<link rel="stylesheet" href="desktop-ui.css">
+</head>
+<body>
+<div class="wrap">
+<div id="crash" class="warnbox" style="display:none;font-size:14px"></div>
+
+<!-- ========== 首页 ========== -->
+<div id="home">
+  <h1>闪卡冲刺 · 间隔重复背考点</h1>
+  <div class="sub">会了就少来，不会就反复来。像百词斩一样一张一张弹。</div>
+
+  <div class="card">
+    <div class="stats" style="margin-bottom:8px">
+      <span>题库 <b id="hTotal">0</b></span>
+      <span>待复习 <b id="hDue">0</b></span>
+      <span>新卡 <b id="hNew">0</b></span>
+      <span>已掌握 <b id="hMaster">0</b></span>
+    </div>
+    <div class="bar"><i id="hBar"></i></div>
+  </div>
+
+  <div class="card">
+    <label>选题库（可多选）</label>
+    <div class="chips" id="deckChips"></div>
+    <label>只背某一种题型（先啃论述题，再扫填空，避免一晚上只背了填空）</label>
+    <div class="chips" id="tyChips"></div>
+    <div class="small" id="tyHint" style="margin-top:6px"></div>
+    <label>复习节奏</label>
+    <div class="chips">
+      <button class="chip on" data-mode="sprint">今晚冲刺（分钟级）</button>
+      <button class="chip" data-mode="long">长期记忆（天级）</button>
+    </div>
+    <div class="chips" style="margin-top:8px">
+      <button class="chip" data-newonly="1">⚡ 急考模式：先把所有没看过的新卡过一遍（暂不插复习）</button>
+      <button class="chip" id="rushBtn">选择题速刷：连着刷原题，答完立刻讲要点，答错的多来几遍，刷到全对</button>
+      <button class="chip" id="rushPt">⚡ 论述要点速判：把每道论述题的得分点变成选择题，快速反复刷（先混个眼熟，再回去默写整题）</button>
+    </div>
+    <label>每次新卡上限（0 = 不限）</label>
+    <input type="text" id="newLimit" value="0" inputmode="numeric">
+    <div class="warnbox">间隔：不会 1 分钟 → 模糊 3 分钟 → 会了 <b>8 / 20 / 50</b> 分钟（<b>连会 2 次即算掌握</b>）。<br>节奏：<b>每 2~3 张新卡 + 1~2 张复习</b>，新卡优先，先把没看过的过一遍；同一大题拆出的小卡连着出现。<br>怕偏科就先点上面的题型（比如先只背「论述/简答」），刷完一类再换下一类。</div>
+    <div style="margin-top:12px"><button class="btn-primary" id="startBtn" style="width:100%;padding:13px;font-size:16px">开始复习</button></div>
+    <div class="small" id="rangeHint" style="margin-top:6px"></div>
+    <div class="small" id="sessHint" style="margin-top:2px"></div>
+  </div>
+
+  <div class="card">
+    <label>各章进度（点某一章 = 只背这一章，再点一次取消）</label>
+    <div id="chList"></div>
+    <div class="small" id="chHint" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="browseBtn">浏览全部</button>
+      <button id="manageBtn">题库管理</button>
+      <button id="themeBtn">切换主题</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 复习页 ========== -->
+<div id="study" class="hidden">
+  <div class="card">
+    <div class="stats">
+      <span>排队 <b id="sLeft">0</b></span>
+      <span>待复习 <b id="sDue">0</b></span>
+      <span>本轮 <b id="sDone">0</b></span>
+      <span>掌握 <b id="sMaster">0</b></span>
+      <button class="btn-ghost" id="backBtn" style="margin-left:auto;padding:4px 10px;font-size:12px">返回</button>
+    </div>
+    <div class="bar"><i id="sBar"></i></div>
+  </div>
+
+  <div class="card">
+    <div id="meta"></div>
+    <div id="q"></div>
+    <div class="opts hidden" id="opts"></div>
+    <div id="a"></div>
+    <div id="expBox" class="expbox hidden"></div>
+    <div id="peekRow" class="peekrow hidden">
+      <button class="btn-ghost" id="peekBtn" style="width:100%;padding:9px;font-size:13px">📖 先看概念讲解（不显示答案）</button>
+    </div>
+    <div id="tip" class="tip hidden"></div>
+    <div class="grade hidden" id="grade">
+      <button class="btn-bad" data-g="0">不会<br><span style="font-weight:400;font-size:11px">1 分钟后再来</span></button>
+      <button class="btn-warn" data-g="1">模糊<br><span style="font-weight:400;font-size:11px">3 分钟后再来</span></button>
+      <button class="btn-ok" data-g="2">会了<br><span style="font-weight:400;font-size:11px">拉长间隔</span></button>
+    </div>
+    <div style="margin-top:10px" class="hidden" id="showBox">
+      <button class="btn-primary" id="showBtn" style="width:100%;padding:13px;font-size:16px">显示答案（空格）</button>
+    </div>
+    <div class="kbd" id="kbdHint">键盘：空格 = 显示答案 / 1 = 不会 / 2 = 模糊 / 3 = 会了</div>
+    <div class="hidden" id="finBox" style="margin-top:12px">
+      <div class="warnbox" id="finTip"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn-primary" id="finNow" style="flex:2">立刻开始复习</button>
+        <button id="finNext" style="flex:1">去背下一章</button>
+        <button id="finBack" style="flex:1">返回首页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 浏览页 ========== -->
+<div id="browse" class="hidden">
+  <div class="card">
+    <div class="row">
+      <button id="bbBack">返回</button>
+      <input type="text" id="bbSearch" placeholder="搜索关键词…" style="flex:1;min-width:160px">
+    </div>
+    <div class="small" style="margin-top:6px" id="bbCount"></div>
+  </div>
+  <div id="bbList"></div>
+</div>
+
+<!-- ========== 管理页 ========== -->
+<div id="manage" class="hidden">
+  <div class="card">
+    <div class="row">
+      <button id="mgBack">返回</button>
+      <button id="mgExport">导出题库 JSON</button>
+      <button id="mgExportProg">导出复习进度</button>
+      <button id="mgImportProg">导入复习进度</button>
+      <button id="mgReset">清空进度</button>
+      <input type="file" id="mgProgFile" accept=".json" style="display:none">
+    </div>
+    <div class="small" style="margin-top:6px">进度存在浏览器本地，换电脑 / 换文件 / 清缓存前，先「导出复习进度」存一份，回来「导入复习进度」即可接着背。</div>
+  </div>
+  <div class="card">
+    <label>① 粘贴文本导入（每行一条，题干与答案用 Tab 或 | 或 --- 分隔）</label>
+    <textarea id="mgText" placeholder="输尿管三个狭窄是？ | ①肾盂输尿管连接部 ②跨髂血管处 ③膀胱壁内段&#10;急性乳腺炎产后几周？&#9;产后3-4周，致病菌金葡菌，首选青霉素"></textarea>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="mgDeck" placeholder="归入题库名，如：外科学" style="flex:1">
+      <button class="btn-primary" id="mgParse">导入</button>
+    </div>
+    <div class="small" style="margin-top:6px">选择题写法：<code>题干 | A.甲 B.乙 C.丙 | C</code>（最后一项写正确选项字母）</div>
+  </div>
+  <div class="card">
+    <label>② 从文件导入（.json / .txt / .md）</label>
+    <input type="file" id="mgFile" accept=".json,.txt,.md,.csv">
+    <div class="small" style="margin-top:6px">JSON 格式：{"decks":[{"name":"外科学","cards":[{"d":"章节","t":"qa","q":"题干","a":"答案","tip":"提示"}]}]}；也支持 [{"q":"","a":""}] 数组。</div>
+  </div>
+  <div class="card">
+    <label>题库概况</label>
+    <table id="mgTable"></table>
+  </div>
+</div>
+
+</div>
+<div id="toast"></div>
+
+<script id="deckData" type="application/json">{"decks":[]}</script>
+<script>
+/* ============ 数据 ============ */
+// 出错时把错误显示在页面上，避免"点了没反应"却查不到原因
+window.onerror = function (msg, src, ln, col) {
+  const b = document.getElementById('crash');
+  if (b) { b.style.display = 'block'; b.textContent = '⚠️ 脚本出错：' + msg + '（第 ' + ln + ' 行）'; }
+  return false;
+};
+const _RAW = JSON.parse(document.getElementById('deckData').textContent || '{}');
+const DECKS = (Array.isArray(_RAW) ? _RAW : (_RAW.decks || [])).filter(d => d && Array.isArray(d.cards));
+let ALL = [];
+DECKS.forEach(d => d.cards.forEach(c => { c._deck = d.name; ALL.push(c); }));
+
+const LS = 'srs_flash_v2';
+// 某些浏览器在 file:// 下禁用 localStorage，这里降级到内存，避免整个脚本崩掉
+const _mem = {};
+const LSget = k => { try { return localStorage.getItem(k); } catch (e) { return (k in _mem) ? _mem[k] : null; } };
+const LSset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { _mem[k] = v; } };
+let ST = JSON.parse(LSget(LS) || '{}');
+// ST = {progress:{id:{lvl,due,rep,lap,seen}}, decks:[extra decks], cfg:{mode,newLimit,deckSel}}
+ST.progress = ST.progress || {}; ST.decks = ST.decks || []; ST.cfg = ST.cfg || {}; ST.rot = ST.rot || {};
+ST.rush = ST.rush || {};            // 选择题速刷战绩：{卡ID:{r:答对次数, w:答错次数}}
+/* 桌面版：题库存在 userData/decks 的文件里，不塞进 localStorage（几十 MB 会写爆配额） */
+function packState() {
+  if (window.HERMES) { const s = Object.assign({}, ST); delete s.decks; return s; }
+  return ST;
+}
+const save = () => { try { LSset(LS, JSON.stringify(packState())); } catch (e) { toast('本地存储写入失败'); } };
+
+const MIN = 60000;
+/* 默认间隔：桌面版会读设置里的值覆盖（设置 → 学习） */
+const DEF = { sprint: [1, 3], goodS: [8, 20, 50, 120, 300, 600], long: [1, 2], goodL: [2, 4, 7, 15, 30, 60], masterAt: 2 };
+const SET0 = (window.HERMES && window.HERMES.boot && window.HERMES.boot.settings) || {};
+const S_STUDY = SET0.study || {};
+let SPRINT = S_STUDY.badSprint || DEF.sprint;            // 不会 / 模糊（分钟）
+let GOOD_S = S_STUDY.goodSprint || DEF.goodS;            // 会了：第1次就 8 分钟
+let LONG = (S_STUDY.badLong || DEF.long).map(d => d * 1440);       // 不会 / 模糊（天）
+let GOOD_L = (S_STUDY.goodLong || DEF.goodL).map(d => d * 1440);   // 会了（天）
+let MASTER_AT = S_STUDY.masterAt || DEF.masterAt;        // 会了 2 次即算掌握（原来要 3 次，太久没成就感）
+
+let CFG = {
+  mode: ST.cfg.mode || 'sprint', newLimit: ST.cfg.newLimit ?? 0,
+  sel: ST.cfg.sel || DECKS.map(d => d.name), ch: ST.cfg.ch || '', newOnly: !!ST.cfg.newOnly,
+  ty: ST.cfg.ty || ''              // 只背某一种题型：mc / fill / nm / essay / qa
+};
+let queue = [], cur = null, done = 0, answered = false, browseIdx = 0, finished = false;
+let RUSH = null;                   // 选择题速刷：{list, i, right, wrong, onlyWrong, tot}
+/* 题型：卡片自带 ty 优先，否则按卡的类型和题干猜（老题库没有 ty 字段也能用） */
+const TY_NAME = { mc: '选择题', nm: '名词解释', fill: '填空题', essay: '论述/简答/病例', pt: '⚡ 论述要点速判', qa: '小问答（短答案）' };
+function tyOf(c) {
+  if (c.ty) return c.ty;
+  if (c.t === 'choice') return 'mc';
+  const q = c.q || '', a = c.a || '';
+  if (/名(词)?解释|名解/.test(q)) return 'nm';
+  if (/填空/.test(q)) return 'fill';
+  if (/论述|简述|试述|简答|病例分析|病例题|问答/.test(q)) return 'essay';
+  if (/^(简述|试述|论述)/.test(a)) return 'essay';
+  return 'qa';
+}
+
+/* ============ 工具 ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 1600); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+function now() { return Date.now(); }
+function intervals() { return CFG.mode === 'sprint' ? SPRINT : LONG; }
+function goodIv() { return CFG.mode === 'sprint' ? GOOD_S : GOOD_L; }
+function fmtLeft(ms) {
+  if (ms <= 0) return '现在';
+  const m = Math.round(ms / MIN);
+  if (m < 60) return m + ' 分钟后';
+  const h = Math.floor(m / 60); if (h < 24) return h + ' 小时' + (m % 60 ? (m % 60) + '分' : '') + '后';
+  return Math.floor(h / 24) + ' 天后';
+}
+
+/* ============ 题库集合 ============ */
+function allDeckNames() { return DECKS.concat(ST.decks).map(d => d.name); }
+function activeDecks() {
+  const names = new Set(CFG.sel);
+  return DECKS.concat(ST.decks).filter(d => names.has(d.name));
+}
+function selItems() {
+  const out = []; activeDecks().forEach(d => d.cards.forEach(c => out.push({ c, d, k: uid(c, d) }))); return out;
+}
+/* 再按题型筛一道（留空 = 全部题型） */
+function selTyped() {
+  const t = CFG.ty, items = selItems();
+  return t ? items.filter(x => tyOf(x.c) === t) : items;
+}
+/* 当前在学的卡（章节 + 题型两道筛） */
+function activeCards() {
+  const items = selTyped();
+  return CFG.ch ? items.filter(x => (x.c.d || '未分类') === CFG.ch) : items;
+}
+/* 各题型的张数 / 未学张数，给用户排优先级用 */
+function tyStats() {
+  const m = new Map();
+  selItems().forEach(x => {
+    const t = tyOf(x.c);
+    if (!m.has(t)) m.set(t, { ty: t, tot: 0, unseen: 0, ms: 0 });
+    const s = m.get(t); s.tot++;
+    if (!ST.progress[x.k]) s.unseen++;
+    if (mastered(x.k)) s.ms++;
+  });
+  return Array.from(m.values());
+}
+/* 筛选兜底：题库一个都没选 / 章节在当前题库里已不存在 —— 自动纠正，避免"没卡可背"的死局 */
+function normalizeFilters() {
+  let changed = false;
+  const names = allDeckNames();
+  let sel = (CFG.sel || []).filter(n => names.includes(n));
+  if (!sel.length || sel.length !== (CFG.sel || []).length) { sel = sel.length ? sel : names.slice(); changed = true; }
+  CFG.sel = sel;
+  if (CFG.ty && !selItems().some(x => tyOf(x.c) === CFG.ty)) {
+    CFG.ty = ''; ST.cfg.ty = ''; changed = true;      // 当前题库里没这种题型，自动取消
+  }
+  if (CFG.ch) {
+    const has = selTyped().some(x => (x.c.d || '未分类') === CFG.ch);
+    if (!has) { CFG.ch = ''; changed = true; }        // 该章在当前题型下没卡，自动取消，避免 0 张的死局
+  }
+  if (changed) { ST.cfg.sel = CFG.sel; ST.cfg.ch = CFG.ch; save(); }   // 不动 ST.sess，断点续背靠范围校验兜底
+  return changed;
+}
+/* 各章完成情况（用于"去背下一章"） */
+function chapterStats() {
+  const byCh = new Map();
+  selTyped().forEach(x => {
+    const ch = x.c.d || '未分类';
+    if (!byCh.has(ch)) byCh.set(ch, { ch, tot: 0, unseen: 0, ms: 0 });
+    const s = byCh.get(ch); s.tot++;
+    if (!ST.progress[x.k]) s.unseen++;
+    if (mastered(x.k)) s.ms++;
+  });
+  return Array.from(byCh.values());
+}
+/* 卡片唯一 ID：优先用题库自带的稳定 id（改题干也不丢进度）；
+   导入的卡没有 id，退回"题干前 40 字"，并做去重避免撞 ID */
+const _uidCount = Object.create(null), _uidMap = new WeakMap();
+function uid(c, d) {
+  if (c.id) return (d && d.name ? d.name : '') + '#' + c.id;
+  let k = _uidMap.get(c);
+  if (k) return k;
+  const base = (d && d.name ? d.name : '') + '#' + (c.q || '').slice(0, 40);
+  const n = _uidCount[base] = (_uidCount[base] || 0) + 1;
+  k = n === 1 ? base : base + '#' + n;
+  _uidMap.set(c, k);
+  return k;
+}
+/* 老版本用的是"题干前 40 字"当 ID，换新 ID 后把老进度搬过来，保证背过的不丢 */
+function migrateKeys() {
+  let moved = 0;
+  DECKS.concat(ST.decks).forEach(d => d.cards.forEach(c => {
+    const nk = uid(c, d);
+    if (ST.progress[nk] || !c.ok) return;
+    // 两个旧版本 + 撞号加序号，全部作为候选，尽量把背过的进度捞回来
+    const cands = [];
+    [c.ok, c.ok2].forEach(o => {
+      if (!o) return;
+      const b = d.name + '#' + o;
+      cands.push(b);
+      for (let i = 2; i <= 6; i++) cands.push(b + '#' + i);
+    });
+    for (const cand of cands) {
+      if (ST.progress[cand]) { ST.progress[nk] = ST.progress[cand]; moved++; break; }
+    }
+  }));
+  if (moved) { ST.migrated = true; save(); console.log('迁移老进度', moved, '张'); }
+}
+function lvl(k) { return (ST.progress[k] && ST.progress[k].lvl) || 0; }
+function mastered(k) { return lvl(k) >= MASTER_AT; }
+
+/* ============ 首页 ============ */
+function renderHome() {
+  normalizeFilters();
+  const items = activeCards();
+  const due = items.filter(x => isDue(x.k)).length;
+  const nw = items.filter(x => !ST.progress[x.k]).length;
+  const ms = items.filter(x => mastered(x.k)).length;
+  $('#hTotal').textContent = items.length;
+  $('#hDue').textContent = due;
+  $('#hNew').textContent = nw;
+  $('#hMaster').textContent = ms;
+  $('#hBar').style.width = (items.length ? ms / items.length * 100 : 0) + '%';
+  // chips
+  const allNames = DECKS.concat(ST.decks).map(d => d.name);
+  $('#deckChips').innerHTML = allNames.map(n => `<button class="chip ${CFG.sel.includes(n) ? 'on' : ''}" data-deck="${esc(n)}">${esc(n)}</button>`).join('');
+  $$('#deckChips .chip').forEach(b => b.onclick = () => {
+    const n = b.dataset.deck;
+    CFG.sel = CFG.sel.includes(n) ? CFG.sel.filter(x => x !== n) : CFG.sel.concat(n);
+    ST.cfg.sel = CFG.sel; ST.sess = null; save(); renderHome();
+  });
+  renderTypes();
+  renderChapters();
+  const s = ST.sess;
+  $('#sessHint').textContent = (s && s.keys && s.keys.length)
+    ? `上次背到一半（队列里还有 ${s.keys.length} 张），点开始会接着背，不会重新洗牌。`
+    : '';
+  $('#rangeHint').innerHTML = CFG.ch
+    ? `当前范围：<b>只背【${esc(CFG.ch)}】</b>　<a href="#" id="clearCh" style="color:var(--brand)">取消，改成全部章节混着背</a>`
+    : `当前范围：<b>全部章节混着背</b>（共 ${items.length} 张）`;
+  const cc = $('#clearCh');
+  if (cc) cc.onclick = e => { e.preventDefault(); CFG.ch = ''; ST.cfg.ch = ''; ST.sess = null; save(); renderHome(); toast('已取消章节限制'); };
+}
+function isDue(k) {
+  const p = ST.progress[k];
+  if (!p) return true;
+  return (p.due || 0) <= now();
+}
+
+/* ============ 题型筛选 ============ */
+function renderTypes() {
+  const st = tyStats();
+  const order = ['mc', 'nm', 'essay', 'fill', 'pt', 'qa'];
+  st.sort((a, b) => order.indexOf(a.ty) - order.indexOf(b.ty));
+  const html = [`<button class="chip ${CFG.ty ? '' : 'on'}" data-ty="">全部题型（${st.reduce((a, s) => a + s.tot, 0)}）</button>`]
+    .concat(st.map(s => `<button class="chip ${CFG.ty === s.ty ? 'on' : ''}" data-ty="${s.ty}">${TY_NAME[s.ty] || s.ty} ${s.tot}　<span class="small">未学 ${s.unseen}</span></button>`))
+    .join('');
+  $('#tyChips').innerHTML = html;
+  $$('#tyChips .chip').forEach(b => b.onclick = () => {
+    const t = b.dataset.ty || '';
+    CFG.ty = (CFG.ty === t) ? '' : t;                 // 再点一次取消
+    ST.cfg.ty = CFG.ty; ST.sess = null; save(); renderHome();
+    toast(CFG.ty ? '只背：' + (TY_NAME[CFG.ty] || CFG.ty) : '不限题型');
+  });
+  const cur = st.find(s => s.ty === CFG.ty);
+  const s = st.find(x => x.ty === 'mc');
+  const rushBad = s ? Object.keys(ST.rush || {}).filter(k => (ST.rush[k].r || 0) === 0 && (ST.rush[k].w || 0) > 0).length : 0;
+  $('#tyHint').innerHTML = cur
+    ? `只背 <b>${TY_NAME[cur.ty] || cur.ty}</b>：共 ${cur.tot} 张，没看过 ${cur.unseen} 张，已掌握 ${cur.ms} 张。`
+    : st.map(x => `${TY_NAME[x.ty] || x.ty} ${x.tot}（未学 ${x.unseen}）`).join('　·　')
+      + (rushBad ? `<br>选择题里还有 <b>${rushBad}</b> 张从没答对过，点上面的「选择题速刷」可以只刷这些。` : '');
+}
+
+/* ============ 选择题速刷：连续刷原题，答完立刻讲要点，答错的反复来 ============ */
+function rushPool(onlyWrong, ty) {
+  const want = ty || 'any';
+  const items = activeCards().filter(x => x.c.t === 'choice' && Array.isArray(x.c.o) && x.c.o.length > 1
+    && (want === 'any' || tyOf(x.c) === want));
+  if (onlyWrong) return items.filter(x => !(ST.rush[x.k] && ST.rush[x.k].r > 0));
+  return items;
+}
+function startRush(onlyWrong, ty) {
+  const want = ty || 'mc';
+  normalizeFilters();
+  let list = rushPool(!!onlyWrong, want);
+  if (!list.length) {
+    // 当前题型/章节下没有这类选择题 → 自动放宽，别让用户点了没反应
+    let relaxed = false;
+    if (CFG.ty && CFG.ty !== want) { CFG.ty = want; relaxed = true; }
+    if (CFG.ch && !rushPool(false, want).some(x => (x.c.d || '未分类') === CFG.ch)) { CFG.ch = ''; relaxed = true; }
+    if (relaxed) { ST.cfg.ty = CFG.ty; ST.cfg.ch = CFG.ch; save(); list = rushPool(!!onlyWrong, want); }
+    if (!list.length) {                                  // 该类题真的没有 → 退回全部选择题
+      const any = rushPool(false, 'any');
+      if (!any.length) { toast('当前题库里没有选择题'); return false; }
+      CFG.ty = ''; CFG.ch = ''; ST.cfg.ty = ''; ST.cfg.ch = ''; save();
+      list = rushPool(!!onlyWrong, 'any');
+      toast('当前范围没有这类题，已自动切到全部选择题');
+    } else if (relaxed) {
+      toast('当前范围没有这类题，已自动放宽');
+    }
+  }
+  RUSH = { list: shuffle(list.slice()), i: 0, right: 0, wrong: 0, onlyWrong: !!onlyWrong,
+           ty: want, tot: list.length, answered: false };
+  ST.rush = ST.rush || {};
+  $('#home').classList.add('hidden'); $('#study').classList.remove('hidden');
+  renderRush();
+  return true;
+}
+function exitRush() {
+  if (RUSH) { save(); RUSH = null; }
+  $('#study').classList.add('hidden'); $('#home').classList.remove('hidden'); renderHome();
+}
+function renderRush() {
+  const R = RUSH;
+  $('#finBox').classList.add('hidden');
+  $('#grade').classList.add('hidden'); $('#showBox').classList.add('hidden');
+  $('#tip').classList.add('hidden'); $('#tip').textContent = '';
+  $('#a').style.display = 'none'; $('#a').innerHTML = '';
+  hideExp();
+  const _pf = $('#peekRow'); if (_pf) _pf.classList.add('hidden');
+  if (!R || R.i >= R.list.length) { renderRushFinish(); return; }
+  const kh = $('#kbdHint'); if (kh) kh.textContent = '键盘：A-E 或 1-5 选选项 / H = 概念讲解 / 空格·回车 = 下一题';
+  const x = R.list[R.i], c = x.c;
+  R.cur = x; R.answered = false;
+  setupPeek(c);                              // 速刷答题前也能先看概念讲解
+  const st = ST.rush[x.k] || { r: 0, w: 0 };
+  $('#meta').innerHTML =
+    `<span class="pill">${esc(x.d.name)}</span><span class="pill gray">${esc(c.d || '')}</span>` +
+    `<span class="pill gray">选择题速刷 ${R.i + 1}/${R.list.length}</span>` +
+    `<span class="pill gray">本轮对 ${R.right} 错 ${R.wrong}</span>` +
+    (st.r || st.w ? `<span class="pill gray">历史 对${st.r} 错${st.w}</span>` : `<span class="pill gray">没刷过</span>`);
+  $('#q').textContent = c.q;
+  const o = $('#opts'); o.innerHTML = ''; o.classList.remove('hidden');
+  c.o.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt'; b.textContent = 'ABCDE'[i] + '. ' + t;
+    b.onclick = () => rushAnswer(i);
+    o.appendChild(b);
+  });
+  $('#sLeft').textContent = R.list.length - R.i;
+  $('#sDue').textContent = 0;
+  $('#sDone').textContent = R.i;
+  $('#sMaster').textContent = R.right;
+  $('#sBar').style.width = (R.list.length ? R.i / R.list.length * 100 : 0) + '%';
+}
+function rushAnswer(pick) {
+  const R = RUSH; if (!R || R.answered) return;
+  R.answered = true;
+  const x = R.cur, c = x.c, k = x.k;
+  const ok = pick === c.a;
+  ST.rush = ST.rush || {};
+  const st = ST.rush[k] || { r: 0, w: 0 };
+  if (ok) { st.r++; R.right++; } else { st.w++; R.wrong++; }
+  ST.rush[k] = st; save();
+  $$('#opts .opt').forEach((b, i) => {
+    if (i === c.a) b.classList.add('right');
+    else if (i === pick) b.classList.add('wrong');
+    else b.classList.add('dim');
+    b.disabled = true;
+  });
+  $('#a').style.display = 'block';
+  $('#a').innerHTML = (ok ? '<p class="ln" style="color:var(--ok)">✅ 答对了</p>'
+    : `<p class="ln" style="color:var(--bad)">❌ 答错了，正确答案 ${'ABCDE'[c.a]}</p>`)
+    + (c.tip ? `<p class="ln">💡 ${esc(c.tip)}</p>` : '<p class="ln">（这张卡没写要点，可以去题库管理里补一句）</p>');
+  renderExp(c, false);                       // 答完立刻给完整讲解：概念 + 为什么选它 + 干扰项
+  const _pr2 = $('#peekRow'); if (_pr2) _pr2.classList.add('hidden');
+  $('#tip').textContent = '空格 / 回车 = 下一题'; $('#tip').classList.remove('hidden');
+  $('#showBox').classList.remove('hidden');
+  $('#showBtn').textContent = '下一题（空格）';
+  $('#showBtn').onclick = rushNext;
+}
+function rushNext() {
+  const R = RUSH; if (!R) return;
+  if (!R.answered) {                             // 没选选项就不给过，但要明确告诉他为什么
+    toast('先选一个选项（点选项，或按 A-E / 1-5）');
+    const o = $('#opts'); if (o) o.classList.remove('hidden');
+    return;
+  }
+  R.i++;
+  $('#showBtn').textContent = '显示答案（空格）';
+  $('#showBtn').onclick = reveal;
+  renderRush();
+}
+function renderRushFinish() {
+  const R = RUSH;
+  $('#q').textContent = '本轮速刷结束';
+  $('#opts').innerHTML = ''; $('#opts').classList.add('hidden');
+  $('#a').style.display = 'block';
+  const bad = R.list.filter(x => !(ST.rush[x.k] && ST.rush[x.k].r > 0));
+  $('#a').innerHTML =
+    `<p class="ln">共 ${R.tot} 题，本轮答对 ${R.right}、答错 ${R.wrong}。</p>` +
+    `<p class="ln">从没答对过的还有 <b>${bad.length}</b> 题${bad.length ? '：建议再来一轮只刷这些' : '，全部原题都答对过了 ✅'}</p>`;
+  $('#showBox').classList.add('hidden'); $('#grade').classList.add('hidden');
+  $('#tip').classList.add('hidden');
+  $('#finBox').classList.remove('hidden');
+  $('#finTip').innerHTML = `${TY_NAME[R.ty] || '选择题'}速刷（共 ${R.tot} 题）：本轮对 ${R.right} / 错 ${R.wrong}，从没答对 <b>${bad.length}</b> 题。`;
+  $('#finNow').textContent = bad.length ? '只刷没答对的（' + bad.length + ' 题）' : '再来一轮（全刷）';
+  $('#finNow').classList.remove('hidden');
+  $('#finNow').onclick = () => { const only = bad.length > 0, ty = R.ty; RUSH = null; startRush(only, ty); };
+  $('#finNext').textContent = '再来一轮（全刷）';
+  $('#finNext').classList.remove('hidden');
+  $('#finNext').onclick = () => { const ty = R.ty; RUSH = null; startRush(false, ty); };
+  $('#finBack').classList.remove('hidden');
+  $('#finBack').onclick = exitRush;
+  $('#sBar').style.width = '100%';
+}
+
+/* ============ 各章进度 ============ */
+function renderChapters() {
+  const stats = chapterStats();             // 用未筛章节的全量，才能列出所有章
+  const rowHtml = (ch, label, tot, ms, unseen) => {
+    const pct = tot ? ms / tot * 100 : 0;
+    const doneCh = tot > 0 && unseen === 0;
+    return `<div class="chrow ${(CFG.ch || '') === ch ? 'on' : ''}" data-ch="${esc(ch)}">
+      <div class="chtop">
+        <span>${doneCh ? '✅ ' : ''}<b>${esc(label)}</b></span>
+        <span class="small">掌握 ${ms}/${tot} · 未学 ${unseen}</span>
+      </div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+    </div>`;
+  };
+  const totAll = stats.reduce((a, s) => a + s.tot, 0);
+  const msAll = stats.reduce((a, s) => a + s.ms, 0);
+  const unseenAll = stats.reduce((a, s) => a + s.unseen, 0);
+  const rows = [rowHtml('', '全部章节（不限，各章混着来）', totAll, msAll, unseenAll)]
+    .concat(stats.map(s => rowHtml(s.ch, s.ch, s.tot, s.ms, s.unseen))).join('');
+  $('#chList').innerHTML = rows || '<div class="small">（先选题库）</div>';
+  $$('#chList .chrow').forEach(r => r.onclick = () => {
+    CFG.ch = ((CFG.ch || '') === (r.dataset.ch || '')) ? '' : (r.dataset.ch || '');
+    ST.cfg.ch = CFG.ch; ST.sess = null; save(); renderHome();
+    toast(CFG.ch ? '只背：' + CFG.ch : '已取消章节限制，全部混着背');
+  });
+  const totalCh = stats.length, doneCh = stats.filter(s => s.unseen === 0).length;
+  const tyNote = CFG.ty ? `（已按「${TY_NAME[CFG.ty] || CFG.ty}」筛选，只列出含这类题的章节）` : '';
+  $('#chHint').textContent = (CFG.ch
+    ? `只背【${CFG.ch}】：点该行或上面「全部章节」取消限制`
+    : `共 ${totalCh} 章，已整章过完 ${doneCh} 章，还剩 ${totalCh - doneCh} 章。`) + tyNote;
+}
+
+/* ============ 复习队列：一批一批补货，节奏 = 2~3 张新卡 + 1~2 张复习 ============ */
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* 挑新卡时把同一大题的小卡整组带上（前后脚出现）。
+   严格按 gi 顺序进队 —— 论述题的分册有先后，倒着放会直接破坏理解 */
+function pickGrouped(pool, n) {
+  const out = [], used = new Set();
+  while (out.length < n && used.size < pool.length) {
+    const it = pool.find(x => !used.has(x.k));
+    if (!it) break;
+    if (it.c.g) {
+      const grp = pool.filter(x => x.c.g === it.c.g && !used.has(x.k))
+        .sort((a, b) => (a.c.gi || 0) - (b.c.gi || 0));
+      grp.forEach(x => used.add(x.k));
+      grp.forEach(x => out.push(x));
+    } else { used.add(it.k); out.push(it); }
+  }
+  return out;
+}
+
+/* 往队尾补一批：新卡优先，保证先把所有新卡过一遍 */
+function planBatch() {
+  const inQ = new Set(queue.map(x => x.k));
+  const all = activeCards();
+  const lim = parseInt(CFG.newLimit) || 0;
+  const fresh = shuffle(all.filter(x => !ST.progress[x.k] && !inQ.has(x.k)));
+  const rev = all.filter(x => ST.progress[x.k] && isDue(x.k) && !inQ.has(x.k))
+    .sort((a, b) => (ST.progress[a.k].due || 0) - (ST.progress[b.k].due || 0));
+  let added = 0;
+  if (fresh.length && (lim === 0 || (ST.newSeen || 0) < lim)) {
+    const n = Math.min(fresh.length, 2 + (Math.random() < .5 ? 0 : 1));   // 2~3 张新卡
+    pickGrouped(fresh, n).forEach(it => { queue.push(it); ST.newSeen = (ST.newSeen || 0) + 1; added++; });
+  }
+  if (rev.length && !CFG.newOnly) {                                       // 急考模式：暂不插复习
+    // 新卡还多的时候，每批只插 1 张复习，优先保证把没看过的先过一遍
+    const unseenLeft = all.filter(x => !ST.progress[x.k]).length;
+    const n = Math.min(rev.length, unseenLeft > 20 ? 1 : 1 + (Math.random() < .5 ? 0 : 1));
+    for (let i = 0; i < n; i++) { queue.push(rev[i]); added++; }
+  }
+  if (added) regroup();               // 每批补完都把同组小卡拉回一起（跨批也不会散）
+  return added > 0;
+}
+
+function ensureQueue() {
+  let guard = 0;
+  while (queue.length < 4 && guard++ < 8) { if (!planBatch()) break; }
+  regroup();
+}
+
+/* 补货后把被插散的同一大题小卡拉回一起，并强制按 gi 升序排好。
+   论述题的分册是有先后的，宁可牺牲队头的章节多样性，也不能倒着放。 */
+function regroup() {
+  const byG = new Map();
+  queue.forEach((x, i) => {
+    const g = x.c.g; if (!g) return;
+    if (!byG.has(g)) byG.set(g, []);
+    byG.get(g).push(i);
+  });
+  byG.forEach((idx, g) => {
+    if (idx.length < 2) return;
+    const first = idx[0];
+    const contiguous = idx[idx.length - 1] - first + 1 === idx.length;
+    if (contiguous && idx.every((qi, j) => (queue[qi].c.gi || 0) === j + 1)) return;   // 已就位
+    const items = idx.map(i => queue[i]).sort((a, b) => (a.c.gi || 0) - (b.c.gi || 0));
+    // first 之前都是别组的卡，所以从队列里摘掉本组后，插回下标 first 正好是原位
+    const rest = queue.filter((_, i) => idx.indexOf(i) < 0);
+    rest.splice(first, 0, ...items);
+    queue = rest;
+  });
+}
+
+function buildQueue() { queue = []; done = 0; ST.newSeen = 0; ensureQueue(); ensureDiversity(); }
+
+/* 不限章节时，开头几张至少跨 2~3 章，避免"刚取消限制却连着一整组同章小卡" */
+function ensureDiversity() {
+  if (CFG.ch) return;
+  const chOf = x => x.c.d || '未分类';
+  if (new Set(queue.map(chOf)).size >= 2) return;
+  const only = queue.length ? chOf(queue[0]) : '';
+  const inQ = new Set(queue.map(x => x.k));
+  const pool = shuffle(activeCards().filter(x => !ST.progress[x.k] && !inQ.has(x.k) && chOf(x) !== only));
+  if (!pool.length) return;
+  pickGrouped(pool, 3).forEach(x => queue.push(x));
+}
+
+/* 断点续背：记住队列，返回后再点"开始"接着上次那张 */
+function saveSess() {
+  ST.sess = { keys: queue.map(x => x.k), ch: CFG.ch || '', sel: (CFG.sel || []).slice() };
+  save();
+}
+function restoreSess() {
+  const s = ST.sess;
+  if (!s || !s.keys || !s.keys.length) return false;
+  if ((s.ch || '') !== (CFG.ch || '')) return false;                      // 换了章节就不续背
+  const key = a => (a || []).slice().sort().join('|');
+  if (s.sel && key(s.sel) !== key(CFG.sel)) return false;                 // 换了题库也不续背
+  const map = new Map(); activeCards().forEach(x => map.set(x.k, x));     // 只认当前范围内的卡
+  const q = s.keys.map(k => map.get(k)).filter(Boolean);
+  if (!q.length) return false;
+  queue = q; return true;
+}
+
+function nextCard() {
+  queue = queue.filter(x => isDue(x.k));   // 没到点的先挪出去，到点再回来
+  ensureQueue();
+  if (!queue.length) { finish(); return; }
+  finished = false;
+  cur = queue[0]; answered = false;
+  renderCard();
+  saveSess();
+}
+function finish() {
+  finished = true;
+  $('#meta').innerHTML = '<span class="pill">本轮暂停</span>';
+  $('#q').textContent = '暂时没有要背的卡';
+  $('#opts').classList.add('hidden'); $('#grade').classList.add('hidden');
+  $('#showBox').classList.add('hidden'); $('#tip').classList.add('hidden');
+  $('#a').style.display = 'none'; $('#a').innerHTML = '';
+  $('#finBox').classList.remove('hidden');
+  renderFinish();
+}
+/* 完成/等待页：永远给出可点的出路，不会停在"点了没反应"的死页面 */
+function renderFinish() {
+  if (!finished) return;
+  // 速刷结束页会改写这几个按钮的 onclick，这里统一复位，免得串台点了没反应
+  $('#finNow').onclick = studyNow; $('#finNext').onclick = goNextChapter;
+  $('#finBack').onclick = () => { $('#study').classList.add('hidden'); $('#home').classList.remove('hidden'); renderHome(); };
+  $('#finNext').textContent = '去背下一章';
+  $('#showBtn').textContent = '显示答案（空格）'; $('#showBtn').onclick = reveal;
+  const items = activeCards();
+  const ms = items.filter(x => mastered(x.k)).length;
+  const dueNow = items.filter(x => ST.progress[x.k] && isDue(x.k)).length;
+  const waiting = items.filter(x => ST.progress[x.k] && !isDue(x.k)).length;
+  const unseen = items.filter(x => !ST.progress[x.k]).length;
+  const lim = parseInt(CFG.newLimit) || 0;
+  const scope = CFG.ch ? `【${esc(CFG.ch)}】` : '全部章节';
+  let tip, showNow = false, nowLabel = '', showNext = false;
+  if (!items.length) {
+    tip = `当前范围（${scope}）里没有卡片，回首页重新选一下题库/章节。`;
+  } else if (dueNow && CFG.newOnly) {
+    tip = `${scope}：已掌握 ${ms}/${items.length} 张。有 <b>${dueNow}</b> 张到点的复习卡，但被「急考模式」挡住了（急考只出新卡）。`;
+    showNow = true; nowLabel = '关掉急考模式，马上复习这 ' + dueNow + ' 张';
+  } else if (dueNow) {
+    tip = `${scope}：已掌握 ${ms}/${items.length} 张。还有 <b>${dueNow}</b> 张到点了，马上自动继续…`;
+    showNow = true; nowLabel = '立刻继续';
+  } else if (unseen) {
+    tip = `${scope}：还有 <b>${unseen}</b> 张新卡没看（已掌握 ${ms}/${items.length}）。` + (lim > 0 ? `（新卡上限填了 ${lim}，改成 0 就是不限）` : '');
+    showNow = true; nowLabel = '继续看新卡';
+  } else if (waiting) {
+    const left = minDueRemaining();
+    tip = `${scope}：已掌握 ${ms}/${items.length} 张。还有 ${waiting} 张在等间隔，<b>${fmtSec(left)}</b>自动回来（页面别关）。`;
+    showNow = true; nowLabel = '不等了，立刻复习';
+  } else {
+    tip = `${scope}：已掌握 ${ms}/${items.length} 张，本范围全部安排完毕。`;
+  }
+  const others = chapterStats().filter(s => s.ch !== CFG.ch && s.unseen > 0);
+  showNext = others.length > 0;
+  $('#finTip').innerHTML = tip + (others.length ? `<br>还有 ${others.length} 章有新卡没看（下一章：${esc(others[0].ch)} ${others[0].unseen} 张）。` : '');
+  $('#finNow').classList.toggle('hidden', !showNow);
+  if (showNow) $('#finNow').textContent = nowLabel;
+  $('#finNext').classList.toggle('hidden', !showNext);
+  $('#sLeft').textContent = queue.length;
+}
+function fmtSec(ms) {
+  if (ms <= 0) return '马上';
+  const s = Math.round(ms / 1000);
+  if (s < 60) return s + ' 秒后';
+  const m = Math.floor(s / 60);
+  return m + ' 分' + (s % 60 ? (s % 60) + ' 秒' : '') + '后';
+}
+function minDueRemaining() {
+  const items = activeCards().filter(x => ST.progress[x.k] && !isDue(x.k));
+  if (!items.length) return 0;
+  return Math.min(...items.map(x => ST.progress[x.k].due)) - now();
+}
+/* 不等间隔，直接把本范围里等待中的卡提前到现在 */
+function studyNow() {
+  if (CFG.newOnly) { CFG.newOnly = false; ST.cfg.newOnly = false; toast('已关闭急考模式'); }
+  const lim = parseInt(CFG.newLimit) || 0;
+  if (lim > 0) { CFG.newLimit = 0; ST.cfg.newLimit = 0; $('#newLimit').value = 0; toast('已取消新卡上限'); }
+  const t = now() - 1;
+  activeCards().forEach(x => { const p = ST.progress[x.k]; if (p && (p.due || 0) > t) p.due = t; });
+  ST.newSeen = 0; save();
+  finished = false; queue = []; ensureQueue(); nextCard();
+}
+function goNextChapter() {
+  const others = chapterStats().filter(s => s.ch !== CFG.ch && s.unseen > 0);
+  if (!others.length) { toast('所有章节都过完了'); return; }
+  CFG.ch = others[0].ch; ST.cfg.ch = CFG.ch; ST.sess = null; save();
+  finished = false; queue = []; buildQueue(); nextCard();
+  toast('切到：' + CFG.ch + '（' + others[0].unseen + ' 张新卡）');
+}
+
+/* ============ 详细讲解（选择题专用，答题前可只看「概念」段） ============ */
+function expSegs(c) {
+  const raw = (c && c.exp) ? String(c.exp) : '';
+  if (!raw) return [];
+  const segs = [], re = /【([^】]+)】([^【]*)/g;
+  let m;
+  while ((m = re.exec(raw))) {
+    const t = (m[1] || '').trim(), b = (m[2] || '').replace(/\s+$/, '');
+    if (t) segs.push({ t: t, b: b });
+  }
+  if (!segs.length && raw.trim()) segs.push({ t: '讲解', b: raw.trim() });
+  return segs;
+}
+function renderExp(c, onlyConcept) {
+  const box = $('#expBox'); if (!box) return false;
+  const segs = expSegs(c);
+  if (!segs.length) { hideExp(); return false; }
+  const list = onlyConcept ? segs.filter(s => s.t.indexOf('概念') >= 0) : segs;
+  if (!list.length) { hideExp(); return false; }
+  box.innerHTML = list.map(s => `<div class="expt">${esc(s.t)}</div><div class="expp">${esc(s.b)}</div>`).join('');
+  box.classList.remove('hidden');
+  return true;
+}
+function hideExp() {
+  const box = $('#expBox'); if (!box) return;
+  box.classList.add('hidden'); box.innerHTML = '';
+}
+function setupPeek(c) {
+  const row = $('#peekRow'), btn = $('#peekBtn');
+  if (!row || !btn) return;
+  const segs = expSegs(c);
+  const hasConcept = segs.some(s => s.t.indexOf('概念') >= 0);
+  if (!hasConcept) { row.classList.add('hidden'); return; }
+  row.classList.remove('hidden');
+  btn.textContent = '📖 先看概念讲解（不显示答案）';
+  btn.onclick = () => {
+    const box = $('#expBox');
+    if (box.classList.contains('hidden')) { renderExp(c, true); btn.textContent = '收起概念讲解'; }
+    else { hideExp(); btn.textContent = '📖 先看概念讲解（不显示答案）'; }
+  };
+}
+
+function renderCard() {
+  $('#finBox').classList.add('hidden');
+  const c = cur.c, d = cur.d, k = cur.k;
+  const p = ST.progress[k] || {};
+  $('#showBtn').textContent = '显示答案（空格）'; $('#showBtn').onclick = reveal;   // 速刷可能改过，这里复位
+  $('#finNow').onclick = studyNow; $('#finNext').onclick = goNextChapter;
+  $('#finBack').onclick = () => { $('#study').classList.add('hidden'); $('#home').classList.remove('hidden'); renderHome(); };
+  $('#meta').innerHTML =
+    `<span class="pill">${esc(d.name)}</span><span class="pill gray">${esc(c.d || '')}</span>` +
+    `<span class="pill gray">${TY_NAME[tyOf(c)] || (c.t === 'choice' ? '单选' : '问答')}</span>` +
+    (c.gn ? `<span class="pill gray">同一大题 ${c.gi}/${c.gn}</span>` : '') +
+    (p.lvl ? `<span class="pill gray">第 ${p.lvl} 层 · ${p.rep || 0} 次</span>` : `<span class="pill gray">新卡</span>`) +
+    (p.lap ? `<span class="pill gray">忘过 ${p.lap} 次</span>` : '');
+  $('#q').textContent = c.q;
+  $('#a').style.display = 'none'; $('#a').innerHTML = '';
+  $('#tip').classList.add('hidden'); $('#tip').textContent = '';
+  hideExp(); setupPeek(c);                 // 答题前：可以只看概念讲解，不泄露答案
+  const kh = $('#kbdHint'); if (kh) kh.textContent = '键盘：H = 概念讲解 / 空格 = 显示答案 / 1 = 不会 / 2 = 模糊 / 3 = 会了';
+  $('#grade').classList.add('hidden'); $('#showBox').classList.remove('hidden');
+  const o = $('#opts'); o.innerHTML = '';
+  if (c.t === 'choice' && Array.isArray(c.o)) {
+    o.classList.remove('hidden');
+    c.o.forEach((t, i) => {
+      const b = document.createElement('button');
+      // 选项一律整段换行显示（不再压成一行）；超过 26 字自动降一档字号，保证一眼读完
+      b.className = 'opt' + (t.length > 26 ? ' long' : '');
+      b.textContent = 'ABCD'[i] + '. ' + t;
+      b.onclick = () => { $$('#opts .opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); reveal(); };
+      o.appendChild(b);
+    });
+  } else o.classList.add('hidden');
+  updateStats();
+}
+
+function reveal() {
+  const c = cur.c;
+  if (c.t === 'choice') {
+    $$('#opts .opt').forEach((b, i) => {
+      if (i === c.a) b.classList.add('right'); else if (b.classList.contains('sel')) b.classList.add('wrong'); else b.classList.add('dim');
+      b.disabled = true;
+    });
+  }
+  $('#a').style.display = 'block';
+  $('#a').innerHTML = String(c.a || '').split('\n').filter(x => x.trim()).map(x => `<p class="ln">${esc(x)}</p>`).join('');
+  renderExp(c, false);                       // 翻面后：完整讲解（概念 + 为什么选它 + 干扰项）
+  const _pr = $('#peekRow'); if (_pr) _pr.classList.add('hidden');
+  if (c.tip) { $('#tip').textContent = '💡 ' + c.tip; $('#tip').classList.remove('hidden'); }
+  $('#showBox').classList.add('hidden');
+  $('#grade').classList.remove('hidden');
+  answered = true;
+}
+
+function grade(g) {
+  const k = cur.k;
+  const p = ST.progress[k] || { lvl: 0, rep: 0, lap: 0 };
+  const iv = intervals();
+  // 不再塞回队尾：只记"下次什么时候来"，到点后由 ensureQueue() 按节奏插回来
+  let msg;
+  if (g === 0) { p.lvl = 0; p.lap = (p.lap || 0) + 1; p.due = now() + iv[0] * MIN; msg = fmtLeft(iv[0] * MIN); }
+  else if (g === 1) { p.lvl = Math.max(0, (p.lvl || 0) - 1); p.due = now() + (iv[1] || iv[0]) * MIN; msg = fmtLeft((iv[1] || iv[0]) * MIN); }
+  else {
+    const gv = goodIv();                       // 会了：8 / 20 / 50 / 120 / 300 分钟
+    const i = Math.min(gv.length - 1, p.lvl || 0);
+    p.due = now() + gv[i] * MIN;
+    p.lvl = Math.min(gv.length, (p.lvl || 0) + 1);
+    msg = fmtLeft(gv[i] * MIN);
+  }
+  p.rep = (p.rep || 0) + 1;
+  ST.progress[k] = p; save();
+  done++;
+  toast(g === 0 ? '不会 → ' + msg + '再来' : g === 1 ? '模糊 → ' + msg + '再来' : '会了 → ' + msg + '再来' + (mastered(k) ? '（已掌握）' : ''));
+  queue.shift();
+  nextCard();
+}
+
+function updateStats() {
+  const items = activeCards();
+  $('#sLeft').textContent = queue.length;
+  $('#sDue').textContent = items.filter(x => ST.progress[x.k] && isDue(x.k)).length;
+  $('#sDone').textContent = done;
+  $('#sMaster').textContent = items.filter(x => mastered(x.k)).length;
+  $('#sBar').style.width = (items.length ? items.filter(x => mastered(x.k)).length / items.length * 100 : 0) + '%';
+}
+
+/* ============ 浏览 ============ */
+function renderBrowse() {
+  const q = ($('#bbSearch').value || '').trim();
+  const items = activeCards().filter(x => !q || (x.c.q + x.c.a + (x.c.tip || '')).includes(q));
+  $('#bbCount').textContent = `共 ${items.length} 张`;
+  $('#bbList').innerHTML = items.slice(0, 300).map((x, i) => {
+    const c = x.c;
+    return `<div class="card" data-i="${i}">
+      <div><span class="pill">${esc(x.d.name)}</span><span class="pill gray">${esc(c.d || '')}</span>${mastered(x.k) ? '<span class="pill" style="background:var(--ok);color:#fff">已掌握</span>' : ''}</div>
+      <div style="font-weight:600;margin:8px 0 4px">${esc(c.q)}</div>
+      ${c.t === 'choice' && c.o ? `<div class="small">${c.o.map((t, j) => esc('ABCD'[j] + '. ' + t)).join('　')}<br><b style="color:var(--ok)">答案 ${esc('ABCD'[c.a])}</b></div>` : ''}
+      <div class="small">${esc(String(c.a || '').slice(0, 160))}${String(c.a || '').length > 160 ? '…' : ''}</div>
+      <div class="small" style="margin-top:6px"><a href="#" class="more" data-i="${i}">展开全文</a></div>
+    </div>`;
+  }).join('');
+  $$('#bbList .more').forEach(a => a.onclick = e => {
+    e.preventDefault();
+    const el = a.closest('.card'); const c = items[+a.dataset.i].c;
+    el.querySelector('.small').innerHTML = String(c.a || '').split('\n').filter(x => x.trim()).map(x => `<p class="ln">${esc(x)}</p>`).join('') + (c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : '');
+  });
+}
+
+/* ============ 管理 ============ */
+function renderManage() {
+  const rows = DECKS.concat(ST.decks).map(d => {
+    const ms = d.cards.filter(c => mastered(uid(c, d))).length;
+    return `<tr><td>${esc(d.name)}</td><td>${d.cards.length} 张</td><td>已掌握 ${ms}</td></tr>`;
+  }).join('');
+  $('#mgTable').innerHTML = `<tr><th>题库</th><th>卡片</th><th>进度</th></tr>` + rows;
+}
+function parseText(text, deckName) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  const cards = [];
+  lines.forEach(l => {
+    let parts = null;
+    if (l.includes('\t')) parts = l.split('\t');
+    else if (l.includes(' | ')) parts = l.split(' | ');
+    else if (l.includes('||')) parts = l.split('||');
+    else if (l.includes('---')) parts = l.split('---');
+    else if (l.includes('｜')) parts = l.split('｜');
+    if (!parts || parts.length < 2) return;
+    let q = parts[0].trim(), a = parts[1].trim(), tip = (parts[2] || '').trim();
+    // 选择题：A. x B. y
+    const optRe = /^[A-D][\.、\)]\s*/;
+    const opts = q.match(/(?:^|\s)[A-D][\.、\)][^A-D]*?(?=\s+[A-D][\.、\)]|$)/g);
+    if (opts && opts.length >= 2 && a.trim().length === 1 && /^[A-Da-d]$/.test(a.trim())) {
+      const clean = opts.map(s => s.trim().replace(/^[A-D][\.、\)]\s*/, ''));
+      const qtext = q.slice(0, q.search(/(?:^|\s)[A-D][\.、\)]/)).trim();
+      cards.push({ d: deckName, t: 'choice', q: qtext, a: a.trim().toUpperCase().charCodeAt(0) - 65, o: clean, tip });
+    } else {
+      cards.push({ d: deckName || '导入', t: 'qa', q: q, a, tip });
+    }
+  });
+  return cards;
+}
+/* ============ 桌面版：题库热插拔 + 设置生效 ============ */
+function rebuildAll() {
+  ALL = [];
+  DECKS.concat(ST.decks || []).forEach(d => d.cards.forEach(c => { c._deck = d.name; ALL.push(c); }));
+}
+function addDecks(list, opts) {
+  if (!Array.isArray(list) || !list.length) return 0;
+  ST.decks = ST.decks || [];
+  let n = 0;
+  list.forEach(d => {
+    if (!d || !d.name || !Array.isArray(d.cards)) return;
+    const i = ST.decks.findIndex(x => x.name === d.name);
+    if (i >= 0) ST.decks[i] = d; else ST.decks.push(d);
+    n += d.cards.length;
+  });
+  rebuildAll();
+  if (!CFG.sel || !CFG.sel.length) CFG.sel = allDeckNames();
+  else if (!opts || opts.select !== false) ST.decks.forEach(d => { if (!CFG.sel.includes(d.name)) CFG.sel.push(d.name); });
+  ST.cfg.sel = CFG.sel;
+  save();
+  renderHome();
+  try { renderManage(); } catch (e) {}
+  return n;
+}
+function applySettings(s) {
+  if (!s) return;
+  const a = s.appearance || {};
+  const preferDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = a.theme === 'dark' || ((a.theme === 'auto' || !a.theme) && preferDark);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.documentElement.style.setProperty('--zoom', a.fontScale || 1);
+  document.documentElement.style.setProperty('--maxw', (a.maxWidth || 760) + 'px');
+  document.documentElement.style.setProperty('--radius', (a.cardRadius || 14) + 'px');
+  document.body.classList.toggle('no-anim', a.animations === false);
+  const st = s.study || {};
+  if (Array.isArray(st.badSprint) && st.badSprint.length) SPRINT = st.badSprint;
+  if (Array.isArray(st.goodSprint) && st.goodSprint.length) GOOD_S = st.goodSprint;
+  if (Array.isArray(st.badLong) && st.badLong.length) LONG = st.badLong.map(d => d * 1440);
+  if (Array.isArray(st.goodLong) && st.goodLong.length) GOOD_L = st.goodLong.map(d => d * 1440);
+  if (st.masterAt) MASTER_AT = st.masterAt;
+  if (typeof st.newLimit === 'number') { CFG.newLimit = st.newLimit; ST.cfg.newLimit = st.newLimit; }
+  if (st.mode) { CFG.mode = st.mode; ST.cfg.mode = st.mode; }
+  save();
+  renderHome();
+}
+function addCards(cards, deckName) {
+  if (!cards.length) { toast('没解析出卡片'); return; }
+  let d = ST.decks.find(x => x.name === deckName);
+  if (!d) { d = { name: deckName, cards: [] }; ST.decks.push(d); }
+  d.cards = d.cards.concat(cards);
+  if (!CFG.sel.includes(deckName)) { CFG.sel = CFG.sel.concat(deckName); ST.cfg.sel = CFG.sel; }
+  save(); toast(`导入 ${cards.length} 张到「${deckName}」`); renderHome(); renderManage();
+}
+
+/* ============ 事件 ============ */
+$('#startBtn').onclick = () => {
+  RUSH = null;
+  normalizeFilters();
+  if (!activeCards().length) { toast('当前没有可背的卡：题库或章节/题型筛选为空，已自动恢复'); renderHome(); return; }
+  if (!restoreSess()) buildQueue();          // 有上次进度就接着背，不重新洗牌
+  $('#home').classList.add('hidden'); $('#study').classList.remove('hidden'); nextCard();
+};
+$('#rushBtn').onclick = () => startRush(false, 'mc');
+$('#rushPt').onclick = () => startRush(false, 'pt');
+$('#finNow').onclick = studyNow;
+$('#finNext').onclick = goNextChapter;
+$('#finBack').onclick = () => { $('#study').classList.add('hidden'); $('#home').classList.remove('hidden'); renderHome(); };
+$('#backBtn').onclick = () => { if (RUSH) exitRush(); else { $('#study').classList.add('hidden'); $('#home').classList.remove('hidden'); renderHome(); } };
+$('#showBtn').onclick = reveal;
+$$('#grade button').forEach(b => b.onclick = () => grade(+b.dataset.g));
+$('#browseBtn').onclick = () => { $('#home').classList.add('hidden'); $('#browse').classList.remove('hidden'); renderBrowse(); };
+$('#bbBack').onclick = () => { $('#browse').classList.add('hidden'); $('#home').classList.remove('hidden'); renderHome(); };
+$('#bbSearch').oninput = renderBrowse;
+$('#manageBtn').onclick = () => { $('#home').classList.add('hidden'); $('#manage').classList.remove('hidden'); renderManage(); };
+$('#mgBack').onclick = () => { $('#manage').classList.add('hidden'); $('#home').classList.remove('hidden'); renderHome(); };
+$('#mgParse').onclick = () => {
+  const t = $('#mgText').value; if (!t.trim()) return toast('先粘贴内容');
+  const name = ($('#mgDeck').value || '').trim() || '我的题库';
+  addCards(parseText(t, name), name); $('#mgText').value = '';
+};
+$('#mgFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let txt = r.result;
+    try {
+      const j = JSON.parse(txt);
+      let decks = [];
+      if (Array.isArray(j)) decks = [{ name: '导入题库', cards: j }];
+      else if (j.decks) decks = j.decks;
+      else if (j.cards) decks = [{ name: j.name || '导入题库', cards: j.cards }];
+      let n = 0;
+      decks.forEach(d => {
+        const cs = (d.cards || []).map(c => ({ d: c.d || d.name, t: c.t || 'qa', q: c.q, a: c.a, o: c.o, tip: c.tip || '' }));
+        addCards(cs, d.name || '导入题库'); n += cs.length;
+      });
+      toast(`文件导入 ${n} 张`);
+    } catch (err) {
+      const name = f.name.replace(/\.(txt|md|csv)$/i, '');
+      addCards(parseText(txt, name), name);
+    }
+  };
+  r.readAsText(f, 'utf-8');
+};
+$('#mgExport').onclick = () => {
+  const blob = new Blob([JSON.stringify({ decks: DECKS.concat(ST.decks) }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '题库备份.json'; a.click();
+};
+$('#mgReset').onclick = () => { if (confirm('清空所有复习进度？题库保留。')) { ST.progress = {}; save(); toast('进度已清空'); renderHome(); renderManage(); } };
+/* ---- 复习进度导出 / 导入（换电脑、换文件、清缓存前的保险） ---- */
+$('#mgExportProg').onclick = () => {
+  const n = Object.keys(ST.progress || {}).length;
+  const blob = new Blob([JSON.stringify({
+    _type: 'srs_progress', _ver: 2, _at: new Date().toISOString(),
+    progress: ST.progress, cfg: ST.cfg, rot: ST.rot, decks: ST.decks
+  }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const d = new Date(), p = x => String(x).padStart(2, '0');
+  a.href = URL.createObjectURL(blob);
+  a.download = `闪卡进度_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+  a.click();
+  toast(`已导出 ${n} 张卡的进度`);
+};
+$('#mgImportProg').onclick = () => $('#mgProgFile').click();
+$('#mgProgFile').onchange = e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const o = JSON.parse(r.result);
+      if (o._type && o._type !== 'srs_progress') { toast('这不是闪卡进度文件'); return; }
+      const pg = o.progress || (o.ST && o.ST.progress) || o;
+      if (!pg || typeof pg !== 'object' || !Object.keys(pg).length) { toast('文件里没有进度数据'); return; }
+      const mode = confirm('点「确定」= 合并（保留现有进度，只补新的）；点「取消」= 覆盖（以文件为准）');
+      let add = 0, upd = 0;
+      if (mode) {
+        ST.progress = ST.progress || {};
+        Object.keys(pg).forEach(k => {
+          const a = ST.progress[k], b = pg[k];
+          if (!a || !b) { ST.progress[k] = b || a; add++; return; }
+          // 同一张卡取"复习得更熟"的那一份：lvl 高优先，同 lvl 取复习次数多的
+          const ba = a.lvl || 0, bb = b.lvl || 0;
+          if (bb > ba || (bb === ba && (b.rep || 0) > (a.rep || 0))) { ST.progress[k] = b; upd++; }
+          else add++;
+        });
+      } else { ST.progress = pg; add = Object.keys(pg).length; }
+      if (o.cfg) ST.cfg = Object.assign(ST.cfg || {}, o.cfg);
+      if (o.rot) ST.rot = Object.assign(ST.rot || {}, o.rot);
+      if (Array.isArray(o.decks) && o.decks.length && (!ST.decks || !ST.decks.length)) ST.decks = o.decks;
+      migrateKeys(); save(); renderHome(); renderManage();
+      toast(mode ? `已合并：新增 ${add} 张，更新 ${upd} 张` : `已覆盖导入 ${add} 张卡的进度`);
+    } catch (err) { toast('导入失败：' + err.message); }
+    e.target.value = '';
+  };
+  r.readAsText(f, 'utf-8');
+};
+$('#themeBtn').onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', cur); LSset('srs_theme', cur);
+};
+$$('.chip[data-mode]').forEach(b => b.onclick = () => {
+  $$('.chip[data-mode]').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  CFG.mode = b.dataset.mode; ST.cfg.mode = CFG.mode; save();
+});
+$$('.chip[data-newonly]').forEach(b => b.onclick = () => {
+  CFG.newOnly = !CFG.newOnly; ST.cfg.newOnly = CFG.newOnly; save();
+  b.classList.toggle('on', CFG.newOnly);
+  toast(CFG.newOnly ? '急考模式：只刷新卡' : '恢复：新卡 + 复习穿插');
+});
+$('#newLimit').onchange = e => { CFG.newLimit = parseInt(e.target.value) || 0; ST.cfg.newLimit = CFG.newLimit; save(); };
+
+document.addEventListener('keydown', e => {
+  if ($('#study').classList.contains('hidden')) return;
+  // 选择题速刷：A-E 或 1-5 选选项，空格/回车下一题
+  if (RUSH) {
+    if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); rushNext(); return; }
+    if ((e.key === 'h' || e.key === 'H') && !RUSH.answered) {   // 速刷里随时查概念讲解
+      const b = $('#peekBtn'), r = $('#peekRow');
+      if (b && r && !r.classList.contains('hidden')) { e.preventDefault(); b.onclick(); }
+      return;
+    }
+    const n = RUSH.cur && RUSH.cur.c.o ? RUSH.cur.c.o.length : 4;
+    const idx = /^[1-9]$/.test(e.key) ? +e.key - 1 : 'ABCDEabcde'.indexOf(e.key) % 5;
+    if (idx >= 0 && idx < n && !RUSH.answered) rushAnswer(idx);
+    return;
+  }
+  if (e.code === 'Space') { e.preventDefault(); if (!answered) reveal(); return; }
+  if (!answered && (e.key === 'h' || e.key === 'H')) {
+    const b = $('#peekBtn'), r = $('#peekRow');
+    if (b && r && !r.classList.contains('hidden')) b.onclick();
+    return;
+  }
+  if (!answered) return;
+  if (e.key === '1') grade(0); else if (e.key === '2') grade(1); else if (e.key === '3') grade(2);
+});
+
+// 每秒刷新：等待页倒计时；每 15 秒补一次货，到点的卡自动回到队列并接着出卡
+let _tick = 0;
+setInterval(() => {
+  if ($('#study').classList.contains('hidden')) return;
+  if (RUSH) return;                                  // 速刷时别让间隔重复逻辑抢着出卡
+  _tick++;
+  if (finished) {
+    if (_tick % 15 === 0) { queue = queue.filter(x => isDue(x.k)); ensureQueue(); }
+    if (queue.length) nextCard(); else renderFinish();
+    return;
+  }
+  queue = queue.filter(x => isDue(x.k));
+  ensureQueue();
+  if (!queue.length) { finish(); return; }
+  if (_tick % 15 === 0 || _tick === 1) updateStats();
+}, 1000);
+
+// init
+(function () {
+  migrateKeys();                 // 先把老版本存的进度搬到新 ID 上（背过的不丢）
+  const t = LSget('srs_theme'); if (t) document.documentElement.setAttribute('data-theme', t);
+  else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-theme', 'dark');
+  $('#newLimit').value = CFG.newLimit;
+  $$('.chip[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === CFG.mode));
+  $$('.chip[data-newonly]').forEach(b => b.classList.toggle('on', !!CFG.newOnly));
+  renderHome();
+})();
+
+/* ============ 给桌面外壳用的接口（网页版没人调用，不影响） ============ */
+window.__APP = {
+  get ALL() { return ALL; },
+  DECKS, ST, save, toast, uid, mastered, tyOf, tyStats,
+  addDecks, addCards, rebuildAll, applySettings, parseText,
+  renderHome, renderManage, renderChapters, renderTypes,
+  activeCards, allDeckNames,
+  get CFG() { return CFG; },
+  set CFG(v) { CFG = v; },
+  get queue() { return queue; },
+  get RUSH() { return RUSH; },
+  startRush, exitRush, buildQueue, ensureQueue, restoreSess,
+  MASTER_AT: () => MASTER_AT,
+  intervals: () => ({ SPRINT, GOOD_S, LONG, GOOD_L })
+};
+</script>
+<script src="desktop-ui.js"></script>
+</body>
+</html>

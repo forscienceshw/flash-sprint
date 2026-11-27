@@ -1,0 +1,42 @@
+# 闪卡冲刺 · 仓库认知索引
+# 手写维护（本机 AOCI 二进制已缺失，先保留与 aoci 相同的字段语义）
+
+project: 闪卡冲刺 / flash-sprint
+updated: 2026-11-27
+
+## 一句话
+医学考点闪卡：单文件网页版 + Electron 桌面版（设置、资料生成题库、GitHub 自动更新）。
+
+## 入口
+- 网页版构建：`python build.py` → `闪卡冲刺.html`（题库内嵌，双击可开）
+- 桌面版构建：`node desktop/scripts/build-renderer.js` → `desktop/renderer/index.html` + `decks/*.json`
+- 启动桌面：`cd desktop && npm start`
+- 打包安装包：`cd desktop && npm run dist` → `generated/release/*.exe` + `latest.yml`
+- 测试：`node domtest.js`（网页逻辑 66 项）、`cd desktop && npm test`（主进程 39 项）、
+  `electron . --smoke --disable-gpu --no-sandbox`（真窗口冒烟）
+
+## 目录职责
+- `app.template.html` 唯一 UI 模板，网页版与桌面版共用；`__DECKS__` 是题库注入点，
+  `<!--DESKTOP_ASSETS-->` / `<!--DESKTOP_SCRIPT-->` 只在桌面版被填。
+- `题库-*.json` 五科题库（已展开、已分册、含要点速判），是构建的**唯一数据源**；
+  卡 `id` 必须稳定，改了 ID 等于清空用户进度。
+- `cards.py` / `cards4.py` / `expdata.py` 是早期人工整理的历史源，构建已不再引用（别删，改题库请改 JSON）。
+- `desktop/electron/` 主进程：main（窗口/IPC/菜单）、store（设置）、decks（题库文件）、
+  llm（OpenAI 兼容客户端）、importer（资料→题库）、prompt（格式规范/分块）、updater（更新）。
+- `desktop/renderer/desktop-ui.js|css` 桌面外壳（顶栏/设置/导入向导/更新条），网页版不加载。
+- `desktop/scripts/build-renderer.js` 模板→桌面页面；`make_icon.py` 生成图标（纯标准库）。
+- `generated/` 构建产物；`_scratch/` 临时脚本。
+
+## 约束（推翻了要先有证据）
+- S1 渲染层不存题库：桌面版题库走 `userData/decks/*.json`，`save()` 序列化时剔除 `ST.decks`，
+  否则 localStorage 5MB 配额会被题库撑爆。
+- S2 API Key 落盘必须加密（`safeStorage`），`publicView()` 只回掩码，日志不得打印明文。
+- S3 子进程一律不弹控制台；桌面版没有子进程，解析全在 Node 内。
+- S4 更新源 = GitHub Releases（`forscienceshw/flash-sprint`），`package.json build.publish` 与
+  `updater.js` 里的 URL 必须同步改，否则 latest.yml 指向错仓库。
+- S5 卡 ID 是进度的主键：`build.py` 发现同库 ID 重复直接失败，不静默。
+
+## 改动影响面
+- 改 `app.template.html` → 必须同时重跑 `build.py` 与 `build-renderer.js`，再跑两个测试。
+- 改 `store.js` 的 DEFAULTS → 老 `settings.json` 走 deepMerge，不需要迁移脚本；删字段要确认无引用。
+- 改 `package.json` 版本 → 发版脚本 `desktop/scripts/release.js` 读它写 version.json。

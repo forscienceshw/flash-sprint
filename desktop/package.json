@@ -1,0 +1,72 @@
+{
+  "name": "flash-sprint",
+  "productName": "闪卡冲刺",
+  "version": "1.0.0",
+  "description": "医学考点闪卡：间隔重复、要点速判、资料一键生成题库",
+  "main": "electron/main.js",
+  "author": {
+    "name": "for_s",
+    "email": "959395549@qq.com"
+  },
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run.js",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9",
+    "mammoth": "^1.8.0",
+    "pdf-parse": "^1.1.1"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.hermes.flashsprint",
+    "productName": "闪卡冲刺",
+    "copyright": "Copyright © 2026 for_s",
+    "directories": {
+      "output": "../generated/release",
+      "buildResources": "build"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "electron/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "FlashSprint-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "闪卡冲刺",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "forscienceshw",
+        "repo": "flash-sprint"
+      }
+    ]
+  }
+}

@@ -6,19 +6,19 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..', '..');
+const tplPath = path.join(root, 'src', 'app.template.html');
 const out = path.resolve(__dirname, '..', 'renderer');
 const decksDir = path.join(out, 'decks');
 
 const MAP = [
-  ['题库-外科学.json', 'surgery.json'],
-  ['题库-妇产科学.json', 'obgyn.json'],
-  ['题库-内科学.json', 'internal.json'],
-  ['题库-儿科学.json', 'pediatric.json'],
-  ['题库-神经病学.json', 'neuro.json']
+  ['data/decks/题库-外科学.json', 'surgery.json'],
+  ['data/decks/题库-妇产科学.json', 'obgyn.json'],
+  ['data/decks/题库-内科学.json', 'internal.json'],
+  ['data/decks/题库-儿科学.json', 'pediatric.json'],
+  ['data/decks/题库-神经病学.json', 'neuro.json']
 ];
 
 function main() {
-  const tplPath = path.join(root, 'app.template.html');
   let html = fs.readFileSync(tplPath, 'utf8');
 
   html = html.replace('__DECKS__', '{"decks":[]}');

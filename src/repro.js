@@ -1,6 +1,6 @@
 // 复现并验证：章节取消后仍被限制 / 不选章说"都复习完了" / 某章背完后卡死
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '闪卡冲刺.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'generated', 'site', '闪卡冲刺.html'), 'utf8');
 const deckJson = html.match(/<script id="deckData" type="application\/json">([\s\S]*?)<\/script>/)[1];
 let main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x => x[1])
   .reduce((a, b) => (b.length > a.length ? b : a), '');

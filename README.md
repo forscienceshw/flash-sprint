@@ -3,6 +3,27 @@
 医学考点闪卡：间隔重复 + 论述要点速判 + 复习资料一键生成题库。
 Windows 桌面版（Electron），也可以直接用单文件网页版。
 
+## 本地文件夹怎么分
+
+一个仓库里同时装着「源码」「已经能跑的软件」「发给 GitHub 的安装包」，很容易找混。
+按用途分四层，**根目录只放说明文档，其他一律进目录**：
+
+| 位置 | 是什么 | 怎么用 |
+|---|---|---|
+| `generated/portable/闪卡冲刺-1.0.0/` | **打包好的绿色版**，不安装直接跑 | 双击里面的 `闪卡冲刺.exe` |
+| `generated/release/FlashSprint-Setup-1.0.0.exe` | **安装包**，就是 GitHub Release 上那个 | 双击安装，会建桌面和开始菜单快捷方式 |
+| `generated/release/latest.yml`、`version.json` | 跟安装包一起上传的更新元数据 | 不用手动碰 |
+| `generated/site/闪卡冲刺.html` | 网页版成品，单文件、题库已内嵌 | 双击用浏览器打开 |
+| `generated/shots/` | 各界面截图，验收时看的 | 看 |
+| `src/` | 网页版源码：模板、生成脚本、测试 | 改完跑 `python src/build.py` |
+| `src/legacy/` | 当初整理题库的一次性脚本，留作备查 | 日常不用 |
+| `desktop/` | 桌面外壳源码：主进程、设置面板、打包与发布脚本 | 见「从源码构建」 |
+| `data/decks/` | 五科题库的源 JSON，网页版和桌面版都从这里生成 | 改完要重跑构建 |
+| `_scratch/` | 临时脚本与试验，随时可清空 | 可忽略 |
+| `.workbuddy/` | 助手的工作记录（不是软件的一部分，已 gitignore） | 可忽略 |
+
+一句话记法：**`data` 是原料，`src` / `desktop` 是做法，`generated` 是成品。**
+
 ## 它解决什么问题
 
 考前一夜，重点太多、时间太少。传统的"看一遍"没有提取练习，看完就忘；
@@ -21,7 +42,7 @@ Anki 类工具又要求你自己把资料拆成卡片，光录入就能耗掉两
 
 - 系统要求：Windows 10 / 11（x64）
 - 安装包未做代码签名，首次运行 SmartScreen 可能提示"未知发布者"，点"更多信息 → 仍要运行"
-- 卸载不会删除你的题库与复习进度（数据在 `%APPDATA%\flash-sprint`）
+- 卸载不会删除你的题库与复习进度（数据在 `%APPDATA%\闪卡冲刺`）
 
 ## 内置题库
 
@@ -91,27 +112,27 @@ Anki 类工具又要求你自己把资料拆成卡片，光录入就能耗掉两
 ## 从源码构建
 
 ```bash
-# 网页版（单文件，题库内嵌）
-python build.py                  # → 闪卡冲刺.html
+# 网页版（单文件，题库内嵌）→ generated/site/闪卡冲刺.html
+python src/build.py
 
 # 桌面版
 cd desktop
 npm install
-node scripts/build-renderer.js   # 模板 + 题库 → renderer/
+node scripts/build-renderer.js   # src/app.template.html + data/decks → renderer/
 npm start                        # 开发运行
 
 # 测试
-node ../domtest.js               # 网页逻辑 66 项
+node ../src/domtest.js           # 网页逻辑 66 项
 npm test                         # 主进程 39 项
 npx electron . --smoke --disable-gpu --no-sandbox   # 真窗口冒烟
 
-# 打包安装包（→ ../generated/release）
+# 打包安装包（→ generated/release）
 npm run dist
 ```
 
 ## 技术说明
 
-- UI 是一份模板 `app.template.html`，网页版与桌面版共用；桌面版只是把题库外置成文件、
+- UI 是一份模板 `src/app.template.html`，网页版与桌面版共用；桌面版只是把题库外置成文件、
   追加一层 `desktop-ui.js`（设置面板 / 导入向导 / 更新提示）
 - 渲染层不碰 Node：`contextIsolation` 开启、`nodeIntegration` 关闭，能力全在 preload 白名单里
 - 资料解析：docx 用 mammoth、pdf 用 pdf-parse、旧 doc 按 UTF-16 扫中文、txt 支持 GBK 兜底

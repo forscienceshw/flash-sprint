@@ -1,7 +1,7 @@
 // 在 Node 里用最小 DOM 桩真实执行 闪卡冲刺.html 的主脚本并断言各项行为
 const fs = require('fs'), vm = require('vm'), path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '闪卡冲刺.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'generated', 'site', '闪卡冲刺.html'), 'utf8');
 const deckJson = html.match(/<script id="deckData" type="application\/json">([\s\S]*?)<\/script>/)[1];
 let main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x => x[1])
   .reduce((a, b) => (b.length > a.length ? b : a), '');

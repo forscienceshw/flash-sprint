@@ -28,15 +28,22 @@ const yml = fs.readFileSync(latest, 'utf8');
 if (!yml.includes(exeName)) fail(`latest.yml 指向的不是 ${exeName}`);
 if (!yml.includes(version)) fail(`latest.yml 里的版本不是 ${version}`);
 
-/* 更新说明：优先用环境变量，否则读 RELEASE_NOTES.md 的正文。
-   之前在 version.json 里留过空 notes，客户端更新弹窗就没内容可显示。 */
+/* 更新说明：优先用环境变量，否则读 RELEASE_NOTES.md 里最新那一段。
+   之前整份文件都塞进去，更新弹窗里会混着 1.0.0、1.0.1 的历史，用户看不清这次改了什么。 */
 function readNotes() {
   if (process.env.RELEASE_NOTES) return process.env.RELEASE_NOTES.trim().slice(0, 2000);
   try {
     const md = fs.readFileSync(path.join(ROOT, 'RELEASE_NOTES.md'), 'utf8');
-    return md
+    // 只取最上面那一节（最新版本）：按行找第一个到下一个 「## 」之间的内容
+    const lines = md.split(/\r?\n/);
+    const start = lines.findIndex(l => /^##\s/.test(l));
+    let end = lines.findIndex((l, i) => i > start && start >= 0 && /^##\s/.test(l));
+    if (start < 0) { end = lines.length; }
+    const first = lines.slice(start < 0 ? 0 : start, end < 0 ? lines.length : end).join('\n');
+    return first
       .replace(/^#+\s.*$/gm, '')          // 去掉标题行，弹窗自己会显示版本
       .replace(/\*\*/g, '')
+      .replace(/\n-{3,}\s*$/, '')          // 去掉分节用的 ---
       .replace(/\n{3,}/g, '\n\n')
       .trim()
       .slice(0, 2000);

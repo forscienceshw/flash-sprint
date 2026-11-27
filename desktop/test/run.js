@@ -207,7 +207,36 @@ const updater = require('../electron/updater');
   const mv = datadir.adoptLegacy(fakeApp, target);
   ok(mv.adopted === true && fs.existsSync(path.join(target, 'settings.json')), '首次启动会把 C 盘旧数据接过来');
 
+  // 默认目录名必须是英文：NSIS 写指针走系统代码页，中文目录名在非中文系统上会乱码
+  ok(datadir.DATA_DIR_NAME === 'FlashSprintData', '默认数据目录名是 FlashSprintData 而不是中文');
+  const exeOnE = {
+    getPath: k => (k === 'exe' ? 'E:\\apps\\flash-sprint\\闪卡冲刺.exe' : root),
+    getName: () => '闪卡冲刺'
+  };
+  const defE = datadir.defaultDir(exeOnE);
+  ok(defE === path.join('E:\\', 'FlashSprintData'), '装在 E 盘时默认目录是 E:\\FlashSprintData', defE);
+  const exeOnC = {
+    getPath: k => (k === 'exe' ? 'C:\\Users\\x\\AppData\\Local\\Programs\\flash-sprint\\闪卡冲刺.exe' : root),
+    getName: () => '闪卡冲刺'
+  };
+  const defC = datadir.defaultDir(exeOnC);
+  ok(!/^C:/i.test(defC) && /FlashSprintData$/.test(defC), '装在 C 盘时默认目录换到别的盘，且仍是英文名', defC);
+
+  // 1.0.1 装过的用户指针里是 E:\闪卡数据，升级后必须原样沿用，不能被改成新名字
+  fs.writeFileSync(path.join(exeDir, 'data-dir.txt'), 'E:\\闪卡数据', 'utf8');
+  ok(datadir.resolve(fakeApp).dir === 'E:\\闪卡数据', '老用户的旧目录指针升级后仍然生效');
+
   fs.rmSync(root, { recursive: true, force: true });
+}
+
+/* 10. 安装器启动方式的回归防线（1.0.1 踩过：安装向导被藏起来） */
+{
+  const src = fs.readFileSync(path.join(__dirname, '..', 'electron', 'updater.js'), 'utf8');
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');  // 注释里提旧写法不算
+  ok(!/windowsHide/.test(code), '启动安装程序不传 windowsHide（它会连带把 NSIS 向导隐藏）');
+  ok(/shell\.openPath\(file\)/.test(code), '安装程序用系统 shell 打开（等价于双击，UAC 也走系统）');
+  ok(/child\.on\('error'/.test(code), 'spawn 退路挂了 error 监听，失败能回报到界面');
+  ok(/'--updated'/.test(code), '启动安装器带 --updated，升级时不再弹「程序正在运行」');
 }
 
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');

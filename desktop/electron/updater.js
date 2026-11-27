@@ -239,18 +239,65 @@ async function download() {
   }
 }
 
-function install() {
+/* 启动安装程序。
+ *
+ * 踩过的坑：早先这里写的是
+ *     spawn(file, [], { detached: true, stdio: 'ignore', windowsHide: true })
+ * 结果用户点了「打开安装向导」，软件退出了，安装程序却再也没出现。
+ * 原因不是没启动成功 —— 进程确实起来了 —— 而是 libuv 在 windowsHide 时会给子进程的
+ * STARTUPINFO 塞 STARTF_USESHOWWINDOW + SW_HIDE，NSIS 的向导是照这个 nCmdShow 建主窗口的，
+ * 于是整个安装界面被自己藏了起来（实测：同样的调用，windowsHide 时窗口列表里查不到它，
+ * 去掉就正常出现）。
+ *
+ * 所以现在：优先让系统 shell 去开（等价于双击，UAC 提权和窗口状态都交给 Windows），
+ * 失败了再退回 spawn，但绝不带 windowsHide，并且挂上 error 监听 —— 不然 spawn 失败只是
+ * 抛一个没人接的 'error' 事件，界面上什么也看不到。
+ *
+ * --updated 是 electron-builder 的约定：告诉安装器「这是升级」，
+ * 它就直接结束旧进程，不再弹一个「程序正在运行，是否关闭」的确认框。
+ */
+let installing = false;
+
+async function install() {
+  if (installing) return { ok: false, error: '安装程序正在启动，稍等一下' };
   if (state.status !== 'downloaded' || !state.file || !fs.existsSync(state.file)) {
     return { ok: false, error: '安装包不在了，重新下载一次' };
   }
-  // 安装程序是 GUI 程序，detached + windowsHide 不会闪黑框；启动后本进程退出，让 NSIS 覆盖文件
-  try {
-    spawn(state.file, [], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-  } catch (e) {
-    return { ok: false, error: '启动安装程序失败：' + e.message };
+  installing = true;
+  const file = state.file;
+  push({ status: 'installing', error: '' });
+
+  const back = patch => { installing = false; push(Object.assign({ status: 'downloaded' }, patch)); };
+
+  let err = '';
+  try { err = await shell.openPath(file); } catch (e) { err = (e && e.message) || String(e); }
+
+  if (err) {
+    // shell 打不开（被安全软件拦、关联被改坏）：退回 spawn，仍然不要 windowsHide
+    let spawnErr = null;
+    try {
+      const child = spawn(file, ['--updated'], { detached: true, stdio: 'ignore' });
+      child.on('error', e => { spawnErr = e; });
+      child.unref();
+    } catch (e) { spawnErr = e; }
+    if (spawnErr) {
+      back({ error: '启动安装程序失败：' + (spawnErr.message || err) });
+      return { ok: false, error: '启动安装程序失败：' + (spawnErr.message || err) };
+    }
+    // spawn 的错误是异步报的，等一拍再决定要不要退出
+    await new Promise(r => setTimeout(r, 1200));
+    if (spawnErr) {
+      back({ error: '启动安装程序失败：' + spawnErr.message });
+      return { ok: false, error: '启动安装程序失败：' + spawnErr.message };
+    }
   }
-  setTimeout(() => { app.quit(); }, 800);
-  return { ok: true };
+
+  // 安装程序已经起来了，本进程再退出，把 exe 文件的占用让出来
+  setTimeout(() => {
+    app.quit();
+    setTimeout(() => app.exit(0), 1500);   // 有页面拦着退不掉时兜底
+  }, 900);
+  return { ok: true, launched: true };
 }
 
 function startAuto(getWin) {

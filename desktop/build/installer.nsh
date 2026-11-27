@@ -24,25 +24,25 @@ Function ComputeDefaultDataDir
   StrCpy $0 $INSTDIR 1
   ${If} $0 != ""
   ${AndIf} $0 != "C"
-    StrCpy $DataDirPath "$0:\闪卡数据"
+    StrCpy $DataDirPath "$0:\FlashSprintData"
     Return
   ${EndIf}
 
   ${If} ${FileExists} "D:\*.*"
-    StrCpy $DataDirPath "D:\闪卡数据"
+    StrCpy $DataDirPath "D:\FlashSprintData"
     Return
   ${ElseIf} ${FileExists} "E:\*.*"
-    StrCpy $DataDirPath "E:\闪卡数据"
+    StrCpy $DataDirPath "E:\FlashSprintData"
     Return
   ${ElseIf} ${FileExists} "F:\*.*"
-    StrCpy $DataDirPath "F:\闪卡数据"
+    StrCpy $DataDirPath "F:\FlashSprintData"
     Return
   ${ElseIf} ${FileExists} "G:\*.*"
-    StrCpy $DataDirPath "G:\闪卡数据"
+    StrCpy $DataDirPath "G:\FlashSprintData"
     Return
   ${EndIf}
 
-  StrCpy $DataDirPath "$DOCUMENTS\闪卡数据"
+  StrCpy $DataDirPath "$DOCUMENTS\FlashSprintData"
 FunctionEnd
 
 !macro customInit
@@ -88,7 +88,7 @@ Function DataDirPageCreate
   Pop $DataDirBrowseCtl
   ${NSD_OnClick} $DataDirBrowseCtl DataDirBrowseClick
 
-  ${NSD_CreateLabel} 0 50u 100% 26u "提示：选一个单独的文件夹，例如 E:\闪卡数据。不要选安装目录本身，也不要选磁盘根目录。"
+  ${NSD_CreateLabel} 0 50u 100% 26u "提示：选一个单独的文件夹，例如 E:\FlashSprintData。不要选安装目录本身，也不要选磁盘根目录。"
   Pop $0
 
   nsDialogs::Show

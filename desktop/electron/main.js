@@ -21,6 +21,17 @@ let win = null;
 let logFile = null;
 let importJob = null;
 
+/* 重启后要落回哪一页设置：换数据目录会重启，用户不该被扔回首页再自己找回来。 */
+const REOPEN_TAB = (() => {
+  const a = process.argv.find(x => /^--settings=/.test(x)) || '';
+  return a.replace(/^--settings=/, '');
+})();
+/* 重启参数只对本次启动有效，别让后续 relaunch 一直带着 */
+if (REOPEN_TAB) {
+  const i = process.argv.findIndex(x => /^--settings=/.test(x));
+  if (i >= 0) process.argv.splice(i, 1);
+}
+
 /* 单实例：重复双击就把已有窗口叫到前面，而不是开第二个 */
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -124,6 +135,16 @@ function createWindow() {
             out.panes = document.querySelectorAll('.pane').length;
             out.sheetOpen = document.getElementById('sheet').classList.contains('open');
             out.paneOn = (document.querySelector('.pane.on') || {}).id || '';
+            // 顶栏：三个功能项、字号不小于 13px、吸顶
+            const nav = document.querySelector('.deskbar .navbtn');
+            out.navBtns = document.querySelectorAll('.deskbar .navbtn').length;
+            out.navFont = nav ? parseFloat(getComputedStyle(nav).fontSize) : 0;
+            out.barSticky = getComputedStyle(document.querySelector('.deskbar')).position === 'sticky';
+            // 设置页底部：保存 / 关闭 两个按钮，点保存不能把面板关掉
+            out.footBtns = !!document.getElementById('sheetSave') && !!document.getElementById('sheetClose');
+            const sv = document.getElementById('sheetSave');
+            if (sv) sv.click();
+            out.keepOpen = document.getElementById('sheet').classList.contains('open');
             window.__DESKTOP_UI.openSettings('data');
             const dn = document.getElementById('dirNow');
             out.dirNow = dn ? dn.textContent : '';
@@ -148,7 +169,8 @@ function createWindow() {
         console.log('SMOKE_RESULT ' + JSON.stringify(r));
         const pass = r.ready && r.app && r.decks >= 5 && r.cards > 1000 && r.bar && r.panes >= 7 &&
           r.sheetOpen && r.wizOpen && r.promptLen > 300 && r.zoom === 1.2 &&
-          r.dirBtns && r.dirNow === app.getPath('userData');
+          r.dirBtns && r.dirNow === app.getPath('userData') &&
+          r.navBtns === 3 && r.navFont >= 13 && r.barSticky && r.footBtns && r.keepOpen;
         console.log(pass ? 'SMOKE_OK' : 'SMOKE_FAIL');
         setTimeout(() => app.exit(pass ? 0 : 1), 200);
       } catch (e) {
@@ -256,7 +278,8 @@ function handle(ch, fn) {
 handle('app:info', () => Object.assign(store.publicView(), {
   decks: decks.listDecks(),
   decksDir: decks.userDir(),                                  // 当前生效的题库目录（可能是自定义的）
-  defaultDecksDir: path.join(app.getPath('userData'), 'decks')
+  defaultDecksDir: path.join(app.getPath('userData'), 'decks'),
+  reopenTab: REOPEN_TAB                                       // 重启前停在设置哪一页
 }));
 
 ipcMain.on('settings:sync', e => { e.returnValue = store.publicView(); });
@@ -318,7 +341,17 @@ handle('datadir:change', async dir => {
   return { ok: true, dir: target, copied, pointer: w.file };
 });
 
-handle('app:restart', () => { setTimeout(() => { app.relaunch(); app.exit(0); }, 300); return { ok: true }; });
+/* 重启：可以带一个设置页名，重启后自动回到那一页（换数据目录时用） */
+handle('app:restart', tab => {
+  const keep = String(tab || '').replace(/[^a-z]/gi, '').slice(0, 20);
+  const args = process.argv.slice(1).filter(a => !/^--settings=/.test(a));
+  if (keep) args.push('--settings=' + keep);
+  setTimeout(() => {
+    app.relaunch({ args });
+    app.exit(0);
+  }, 300);
+  return { ok: true };
+});
 
 /* 旧版把题库目录单独做成一个设置项，现在整个数据目录都能换，这个入口就多余了。
    保留 handler 是为了已装旧版的用户升级后旧接口不至于报错。 */

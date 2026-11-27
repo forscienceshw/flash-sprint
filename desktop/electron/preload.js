@@ -27,7 +27,7 @@ contextBridge.exposeInMainWorld('HERMES', {
   dataDirInfo: () => call('datadir:info'),
   pickDataRoot: () => call('datadir:pick'),
   changeDataDir: dir => call('datadir:change', dir),
-  restartApp: () => call('app:restart'),
+  restartApp: tab => call('app:restart', tab),
   openDataDir: () => call('settings:open-data'),
   openDecksDir: () => call('settings:open-decks'),
   openLogDir: () => call('settings:open-log'),

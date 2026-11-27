@@ -64,9 +64,10 @@
   since: 2026-11-27
   surfaces:
     ui: ["#dirNow", "#btPickDir", "installer.nsh"]
-    api: ["datadir:info", "datadir:pick", "datadir:change", "app:restart", "data-dir.txt", "portable.txt"]
+    api: ["datadir:info", "datadir:pick", "datadir:change", "app:restart", "DATA_DIR_NAME", "data-dir.txt", "portable.txt"]
     test: ["desktop/test/run.js"]
-  manual: 安装时选 E://闪卡数据，装完 C 盘不出现 %APPDATA%\闪卡冲刺，题库与进度都在 E 盘；在设置里换目录会复制数据并重启
+  manual: 安装时默认目录是 E://FlashSprintData（英文名，跟着安装盘），装完 C 盘不出现 %APPDATA%\闪卡冲刺，题库与进度都在 E 盘；在设置里换目录会复制数据、重启并回到设置页
+  notes: 1.0.1 的老用户指针里写着 E:\闪卡数据，升级时原样沿用，不会强行改名
 
 - id: settings-llm
   title: 大模型接入（服务商、baseURL、模型、Key 加密、生成参数、测试连接）
@@ -187,15 +188,26 @@
     test: ["domtest.js"]
   manual: 网页版导出的进度文件能导入桌面版
 
+- id: shell-topbar
+  title: 应用顶栏（品牌块 + 图标导航 + 单独突出的设置入口）
+  status: done
+  since: 2026-11-28
+  surfaces:
+    ui: [".deskbar", "#dbImport", "#dbUpdate", "#dbSettings", "#dbUpDot", "#sheetSave", "#sheetClose"]
+    api: ["mountBar", "openSettings", "flushPane"]
+    test: ["desktop/electron/main.js"]
+  manual: 顶栏文字清晰可读，设置按钮用品牌色单独隔开；设置页点「保存」只提示已保存、不关闭面板，只有「关闭」才回主界面
+
 - id: updater
   title: 自动更新（api.github.com Releases，手动/自动检查、下载校验、安装向导）
   status: done
   since: 2026-11-27
   surfaces:
-    api: ["api.github.com", "releases/latest", "release-assets", "selfTestDownload", "downloadAsset", "cmp(", "--check-update"]
+    api: ["api.github.com", "releases/latest", "release-assets", "selfTestDownload", "downloadAsset", "cmp(", "--check-update", "shell.openPath", "--updated"]
     ui: ["#upbar", "#upGo", "#btCheck", "#btInstall"]
     test: ["desktop/test/run.js", "--check-update --download"]
-  manual: 装旧版后点检查更新，能下载新包并打开安装向导；--check-update --download 的 sha256 与 Release 一致
+  manual: 装旧版后点检查更新，能下载新包并弹出安装向导；--check-update --download 的 sha256 与 Release 一致
+  notes: 启动安装器不能用 windowsHide —— libuv 会给子进程塞 SW_HIDE，NSIS 向导会把窗口藏起来，表现为「软件退了但安装程序没出现」
 
 - id: desktop-build
   title: 桌面版页面构建（模板复用、题库外置、图标生成）

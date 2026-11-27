@@ -19,6 +19,12 @@ const POINTER = 'data-dir.txt';     // 与 exe 同级：内容就是数据目录
 const PORTABLE = 'portable.txt';    // 绿色版标记：数据放在 exe 同级的 data\
 const FALLBACK_POINTER = 'flash-sprint-data.txt'; // exe 目录不可写时的退路（%LOCALAPPDATA%）
 
+/* 默认目录名。用英文而不是「闪卡数据」：
+   ① 跨编码不出错（NSIS 写指针走系统代码页，GBK 路径在别的语言系统上会乱码）；
+   ② 用户要在资源管理器、命令行、同步盘里手敲，英文不用切输入法。
+   改这里必须同步 build/installer.nsh 的 ComputeDefaultDataDir。 */
+const DATA_DIR_NAME = 'FlashSprintData';
+
 /* NSIS 的 FileWrite 走系统代码页（中文系统是 GBK），所以读的时候要认三种编码 */
 function decodeText(buf) {
   if (buf.length >= 2 && buf[0] === 0xFF && buf[1] === 0xFE) return buf.slice(2).toString('utf16le');
@@ -70,10 +76,10 @@ function isWritableDir(dir) {
 function defaultDir(app) {
   const exeDir = path.dirname(app.getPath('exe'));
   const drive = (exeDir.match(/^([A-Za-z]):/) || [])[1] || '';
-  if (drive && drive.toUpperCase() !== 'C') return path.join(drive.toUpperCase() + ':\\', '闪卡数据');
+  if (drive && drive.toUpperCase() !== 'C') return path.join(drive.toUpperCase() + ':\\', DATA_DIR_NAME);
   const other = bestDrive('C');
-  if (other) return path.join(other, '闪卡数据');
-  return path.join(app.getPath('documents'), '闪卡冲刺数据');
+  if (other) return path.join(other, DATA_DIR_NAME);
+  return path.join(app.getPath('documents'), DATA_DIR_NAME);
 }
 
 function resolve(app, argv) {
@@ -171,4 +177,4 @@ function adoptLegacy(app, target) {
   } catch (e) { return { adopted: false, error: String(e && e.message || e) }; }
 }
 
-module.exports = { POINTER, PORTABLE, resolve, apply, writePointer, copyTree, adoptLegacy, defaultDir, isWritableDir, decodeText };
+module.exports = { POINTER, PORTABLE, DATA_DIR_NAME, resolve, apply, writePointer, copyTree, adoptLegacy, defaultDir, isWritableDir, decodeText };

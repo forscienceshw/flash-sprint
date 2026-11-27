@@ -9,6 +9,7 @@
   let INFO = null;
   let UPD = { status: 'idle' };
   let deckList = [];
+  let lastTab = 'appearance';     // 记住上次看的设置页：再点「设置」回到原处，不从第一页重新找
 
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
@@ -16,16 +17,26 @@
   const toast = m => APP.toast(m);
 
   /* ---------- 顶栏 ---------- */
+  /* 线性图标：比 emoji 干净，颜色跟着 currentColor 走，深浅色主题都不用改 */
+  const ICON = {
+    bolt: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.3 2.1 4.6 13.4c-.3.4 0 .9.5.9h5.2l-1 7.2c-.1.6.7.9 1 .4l8.8-11.3c.3-.4 0-.9-.5-.9h-5.2l.9-7.2c.1-.6-.7-.9-1-.4Z"/></svg>',
+    import: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v9.5"/><path d="m8.2 9.3 3.8 3.8 3.8-3.8"/><path d="M4.5 15.5v2.7a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.7"/></svg>',
+    update: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.3 12a8.3 8.3 0 1 1-2.5-6"/><path d="M20.4 4.6v5.2h-5.2"/></svg>',
+    set: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7.5h5.6"/><path d="M14.4 7.5H20"/><circle cx="12" cy="7.5" r="2.2"/><path d="M4 16.5h3.6"/><path d="M12.4 16.5H20"/><circle cx="10" cy="16.5" r="2.2"/></svg>'
+  };
+
   function mountBar() {
     const wrap = document.querySelector('.wrap');
     const bar = document.createElement('div');
-    bar.className = 'deskbar';
+    bar.className = 'deskbar';                  // 老选择器留着，冒烟测试按它找顶栏
     bar.innerHTML =
-      '<div class="brand"><i></i>闪卡冲刺<span class="small" style="font-weight:400;margin-left:2px">桌面版</span></div>' +
+      '<div class="brand"><span class="mark" aria-hidden="true">' + ICON.bolt + '</span>' +
+        '<span class="brandtxt"><b>闪卡冲刺</b><span>桌面版 v' + esc((INFO && INFO.version) || '') + '</span></span></div>' +
       '<div class="grow"></div>' +
-      '<button id="dbImport">导入</button>' +
-      '<button id="dbUpdate">检查更新</button>' +
-      '<button id="dbSettings">设置</button>';
+      '<button class="navbtn" id="dbImport" title="导入题库或复习资料">' + ICON.import + '<span>导入题库</span></button>' +
+      '<button class="navbtn" id="dbUpdate" title="从 GitHub 检查新版本">' + ICON.update + '<span>检查更新</span><i class="dot" id="dbUpDot"></i></button>' +
+      '<span class="sep"></span>' +
+      '<button class="navbtn primary" id="dbSettings" title="设置（Ctrl+,）">' + ICON.set + '<span>设置</span><span class="kbd">Ctrl+,</span></button>';
     wrap.insertBefore(bar, wrap.firstChild);
 
     const up = document.createElement('div');
@@ -37,18 +48,24 @@
       '<button id="upLater" class="btn-line">稍后</button>';
     wrap.insertBefore(up, bar.nextSibling);
 
-    $('#dbSettings').onclick = () => openSettings('appearance');
+    $('#dbSettings').onclick = () => openSettings(lastTab);
     $('#dbImport').onclick = () => openImportMenu();
     $('#dbUpdate').onclick = () => { checkUpdate(true); openSettings('update'); };
     $('#upLater').onclick = () => { up.classList.remove('show'); };
     $('#upSkip').onclick = () => { H.skipVersion(UPD.version); up.classList.remove('show'); };
     $('#upGo').onclick = async () => {
       if (UPD.status === 'downloaded') {
+        $('#upGo').disabled = true;
+        $('#upGo').textContent = '正在启动…';
         const r = await H.installUpdate();
-        if (r && r.ok === false) toast(r.error || '启动安装程序失败');
+        if (r && r.ok === false) {
+          $('#upGo').disabled = false;
+          $('#upGo').textContent = '打开安装向导';
+          toast(r.error || '启动安装程序失败');
+        }
         return;
       }
-      openSettings('update');
+      // 下载就地下，不把人拽进设置页；想看去设置 → 更新
       doDownload();
     };
   }
@@ -58,7 +75,7 @@
     ['appearance', '外观'],
     ['study', '学习'],
     ['types', '题型'],
-    ['data', '题库与数据'],
+    ['data', '数据与存储'],
     ['llm', '大模型'],
     ['update', '更新'],
     ['about', '关于']
@@ -71,13 +88,19 @@
     sheet.innerHTML =
       '<div class="sheet-head"><h2>设置</h2><div class="grow"></div><button class="x" id="sheetX">×</button></div>' +
       '<div class="sheet-main"><div class="sheet-nav" id="sheetNav"></div><div class="sheet-body" id="sheetBody"></div></div>' +
-      '<div class="sheet-foot"><span id="sheetMsg">改完立刻生效，自动保存</span><div class="grow"></div>' +
-      '<button id="sheetReset" class="btn-line">恢复本页默认</button><button id="sheetDone" class="btn-primary">完成</button></div>';
+      '<div class="sheet-foot"><span id="sheetMsg">改动即时生效，也会自动保存</span><div class="grow"></div>' +
+      '<button id="sheetReset" class="btn-line">恢复本页默认</button>' +
+      '<button id="sheetClose" class="btn-line">关闭</button>' +
+      '<button id="sheetSave" class="btn-primary">保存</button></div>';
     document.body.appendChild(sheet);
     $('#sheetNav').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('');
     $$('#sheetNav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
     $('#sheetX').onclick = closeSettings;
-    $('#sheetDone').onclick = closeSettings;
+    $('#sheetClose').onclick = closeSettings;
+    /* 「保存」只落盘、不关面板：设置本来就是即时保存的，这个按钮是把正在编辑、
+       还没失焦的输入框一起提交，同时给用户一个明确的「存好了」反馈。
+       以前这里是「完成」，点一下整页关掉回首页，用户以为保存就等于退出。 */
+    $('#sheetSave').onclick = () => { flushPane(); flash('已保存，可以接着改'); };
     $('#sheetReset').onclick = async () => {
       const tab = $('.sheet-nav button.on').dataset.tab;
       if (!confirm('恢复「' + (TABS.find(t => t[0] === tab) || [])[1] + '」这一页的默认值？')) return;
@@ -90,11 +113,24 @@
   }
 
   function showTab(k) {
+    lastTab = k || 'appearance';
     $$('#sheetNav button').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
     $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + k));
     $('#sheetBody').scrollTop = 0;
     if (k === 'data') refreshDecks();
     if (k === 'update') refreshUpdate();
+  }
+
+  /* 把当前设置页里所有输入控件提交一遍（change 是各控件自己的保存入口） */
+  function flushPane() {
+    const pane = document.querySelector('.pane.on');
+    if (!pane) return 0;
+    let n = 0;
+    pane.querySelectorAll('input, select').forEach(el => {
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      n++;
+    });
+    return n;
   }
 
   function openSettings(tab) {
@@ -213,7 +249,7 @@
 
 <div class="pane" id="pane-data">
   <h3>数据与存储</h3>
-  <p class="lead">题库、复习进度、设置、缓存都放在同一个目录里，默认在软件所在的盘，不占 C 盘。换电脑时用「导出」带走。</p>
+  <p class="lead">题库、复习进度、设置、缓存都放在同一个目录里，默认是软件所在盘的 <b>FlashSprintData</b> 文件夹，不占 C 盘。换电脑时用「导出」带走。</p>
   <div class="sec">
     <div class="t">数据目录</div>
     <div class="fld"><div class="lab"><b>当前位置</b><div class="hint">题库、进度、设置、缓存都在这里；换位置会连数据一起搬过去并重启</div></div>
@@ -388,8 +424,8 @@
       const c = await H.changeDataDir(r.dir);
       if (!c || !c.ok) { if (c && !c.canceled) toast(c.error || '切换失败'); return; }
       $('#dirNow').textContent = c.dir;
-      $('#dirHint').textContent = `已复制 ${c.copied || 0} 个文件，正在重启…`;
-      H.restartApp();
+      $('#dirHint').textContent = `已复制 ${c.copied || 0} 个文件，正在重启…（重启后还会回到这一页）`;
+      H.restartApp('data');
     };
     $('#btOpenDecks').onclick = () => H.openDataDir();
     $('#btExportProg').onclick = () => $('#mgExportProg').click();
@@ -870,20 +906,39 @@
 
   function applyUpdate(s) {
     UPD = Object.assign(UPD, s || {});
+    const dot = $('#dbUpDot');
+    if (dot) dot.classList.toggle('on', UPD.status === 'available' || UPD.status === 'downloaded');
     const up = $('#upbar');
     if (up) {
       if (UPD.status === 'available') {
         up.classList.add('show');
         $('#upText').innerHTML = `发现新版本 <b>v${esc(UPD.version)}</b>　当前 v${esc((INFO && INFO.version) || '')}`;
+        $('#upGo').disabled = false;
         $('#upGo').textContent = '下载并安装';
       } else if (UPD.status === 'downloaded') {
         up.classList.add('show');
-        $('#upText').innerHTML = `新版本 <b>v${esc(UPD.version)}</b> 已下载，运行安装向导即可升级`;
+        $('#upText').innerHTML = `新版本 <b>v${esc(UPD.version)}</b> 已下载，点右边启动安装向导（软件会先退出）`;
+        $('#upGo').disabled = false;
         $('#upGo').textContent = '打开安装向导';
       } else if (UPD.status === 'downloading') {
         up.classList.add('show');
         $('#upText').innerHTML = `正在下载 v${esc(UPD.version)}… <b>${UPD.percent || 0}%</b>`;
+        $('#upGo').disabled = true;
         $('#upGo').textContent = '下载中…';
+      } else if (UPD.status === 'installing') {
+        up.classList.add('show');
+        $('#upText').innerHTML = '正在启动安装程序，软件马上退出…';
+        $('#upGo').disabled = true;
+        $('#upGo').textContent = '正在启动…';
+      } else if (UPD.status === 'error') {
+        if (UPD.version) {
+          up.classList.add('show');
+          $('#upText').innerHTML = '下载没成功：' + esc(UPD.error || '网络问题');
+          $('#upGo').disabled = false;
+          $('#upGo').textContent = '重试下载';
+        } else {
+          up.classList.remove('show');
+        }
       } else if (UPD.status === 'none' || UPD.status === 'skipped') {
         up.classList.remove('show');
       }
@@ -899,21 +954,26 @@
       none: ['ok', '已经是最新版'],
       available: ['ok', '发现新版本 v' + UPD.version + '，可以下载'],
       downloading: ['plain', '正在下载 ' + (UPD.percent || 0) + '%'],
-      downloaded: ['ok', 'v' + UPD.version + ' 已下载，点下面的按钮打开安装向导（程序会先退出，装完再打开）'],
+      downloaded: ['ok', 'v' + UPD.version + ' 已下载，点下面的按钮启动安装向导（软件会先退出，装完可以勾选直接打开）'],
+      installing: ['plain', '正在启动安装程序…'],
       error: ['bad', UPD.error || '检查失败'],
       dev: ['plain', '开发模式下不检查更新'],
       skipped: ['plain', '已忽略 v' + UPD.version]
     };
     const [cls, text] = map[UPD.status] || ['plain', ''];
     box.innerHTML = `<div class="note ${cls}">${esc(text)}</div>` +
-      (UPD.status === 'downloaded' ? '<div class="btns"><button id="btInstall" class="btn-primary">打开安装向导</button></div>' : '') +
+      (UPD.status === 'downloaded' ? '<div class="btns"><button id="btInstall" class="btn-primary">启动安装向导</button></div>' : '') +
       (UPD.status === 'error' && UPD.version ? '<div class="btns"><button id="btRetry" class="btn-primary">重试下载</button><button id="btGoPage" class="btn-line">手动下载</button></div>' : '') +
       (UPD.status === 'available' ? '<div class="btns"><button id="btDl" class="btn-primary">下载更新</button></div>' : '') +
       (UPD.status === 'downloading' ? `<div class="prog"><i style="width:${UPD.percent || 0}%"></i></div>` : '');
     const b1 = $('#btInstall');
     if (b1) b1.onclick = async () => {
+      b1.disabled = true; b1.textContent = '正在启动…';
       const r = await H.installUpdate();
-      if (r && r.ok === false) toast(r.error || '启动安装程序失败');
+      if (r && r.ok === false) {
+        b1.disabled = false; b1.textContent = '启动安装向导';
+        toast(r.error || '启动安装程序失败');
+      }
     };
     const b2 = $('#btDl'); if (b2) b2.onclick = doDownload;
     // 下载/校验失败后给条退路：网络抖动重试一次，实在不行去 Release 页手动下
@@ -930,6 +990,8 @@
     mountBar();
     mountSettings();
     APP.applySettings(S);
+    // 换数据目录会重启；主进程把「回来时开哪一页」带过来了，别让用户自己再找一遍
+    if (INFO && INFO.reopenTab) openSettings(INFO.reopenTab);
     // 上次存的缩放要在首屏就生效，否则每次启动都得再拖一次滑块
     syncZoom(S);
 
@@ -966,7 +1028,7 @@
       if (b && b.dataset.mode) H.saveSettings({ study: { mode: b.dataset.mode } }).catch(() => {});
     }, true);
 
-    H.on('menu:settings', () => openSettings('appearance'));
+    H.on('menu:settings', () => openSettings(lastTab));
     H.on('menu:import-deck', () => pickJson());
     H.on('menu:import-material', () => openWizard());
     H.on('menu:check-update', () => checkUpdate(true));

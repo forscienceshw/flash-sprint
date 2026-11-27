@@ -1,14 +1,63 @@
 /* 桌面外壳独有样式。网页版不加载这个文件，所以这里的规则不用迁就单文件体积。 */
-.deskbar{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-.deskbar .brand{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
-.deskbar .brand i{width:8px;height:8px;border-radius:3px;background:var(--brand);display:inline-block}
+
+/* ===== 顶栏 =====
+   12px 的小字加三个灰按钮是「能用」，但不是「好看」。
+   这里做成正经的应用头部：左侧品牌块（图标 + 名称 + 版本），右侧功能项带图标和 13.5px 文字，
+   设置单独用分隔线隔开、并用品牌色描边，一眼能找到。 */
+.deskbar{
+  position:sticky;top:0;z-index:60;
+  display:flex;align-items:center;gap:6px;
+  margin:0 0 14px;padding:8px 10px;
+  background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 24px -18px rgba(16,24,40,.55);
+}
+[data-theme="dark"] .deskbar{box-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 24px -18px rgba(0,0,0,.9)}
+/* 吸顶后 wrap 的 14px 内边距会变成一条缝，内容从缝里穿过去，补一块同色底挡住 */
+.deskbar::before{content:"";position:absolute;left:-14px;right:-14px;top:-14px;height:14px;background:var(--bg)}
+.deskbar .brand{display:flex;align-items:center;gap:10px;min-width:0}
+.deskbar .mark{
+  width:34px;height:34px;flex:none;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  background:linear-gradient(135deg,#2f6fed 0%,#7b5cff 100%);
+  box-shadow:0 6px 14px -8px rgba(47,111,237,.9);
+}
+.deskbar .mark svg{width:19px;height:19px;display:block}
+.deskbar .brandtxt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.deskbar .brandtxt b{font-size:15.5px;font-weight:650;letter-spacing:.2px;color:var(--ink)}
+.deskbar .brandtxt>span{font-size:11px;color:var(--sub);white-space:nowrap;margin-top:1px}
 .deskbar .grow{flex:1}
-.deskbar button{font-size:12.5px;padding:6px 11px;border-radius:8px}
-.deskbar .badge{display:inline-block;min-width:6px;height:6px;border-radius:99px;background:var(--bad);margin-left:5px;vertical-align:1px}
-.upbar{display:none;align-items:center;gap:10px;padding:9px 12px;margin:0 0 10px;border-radius:10px;background:var(--chip);border:1px solid var(--brand);font-size:13px}
+.deskbar .navbtn{
+  display:inline-flex;align-items:center;gap:6px;
+  font:inherit;font-size:13.5px;font-weight:500;line-height:1;
+  color:var(--sub);background:transparent;border:1px solid transparent;
+  border-radius:10px;padding:9px 12px;cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s,transform .1s;
+}
+.deskbar .navbtn svg{width:16px;height:16px;flex:none}
+.deskbar .navbtn>span{white-space:nowrap}
+.deskbar .navbtn:hover{background:var(--chip);color:var(--ink)}
+.deskbar .navbtn:active{transform:translateY(1px)}
+.deskbar .navbtn:disabled{opacity:.6;cursor:default}
+.deskbar .sep{width:1px;height:22px;background:var(--line);margin:0 5px;flex:none}
+.deskbar .navbtn.primary{color:var(--brand);background:var(--chip);border-color:var(--line);font-weight:600}
+.deskbar .navbtn.primary:hover{border-color:var(--brand);background:transparent}
+.deskbar .kbd{font-size:10.5px;font-weight:400;color:var(--sub);opacity:.75;margin-left:3px;letter-spacing:.2px;white-space:nowrap}
+.deskbar .dot{width:7px;height:7px;border-radius:99px;background:var(--bad);display:none;margin-left:-1px}
+.deskbar .dot.on{display:inline-block;box-shadow:0 0 0 3px rgba(217,58,58,.16)}
+@media(max-width:680px){
+  .deskbar .kbd{display:none}
+  .deskbar .brandtxt>span{display:none}
+}
+
+.upbar{
+  display:none;align-items:center;gap:10px;padding:10px 14px;margin:0 0 12px;border-radius:12px;
+  background:linear-gradient(90deg,var(--chip),transparent 92%);
+  border:1px solid var(--brand);font-size:13.5px;color:var(--ink);
+}
 .upbar.show{display:flex}
 .upbar .grow{flex:1}
-.upbar button{font-size:12.5px;padding:5px 10px}
+.upbar button{font-size:13px;padding:6px 12px;border-radius:9px}
 
 .sheet{position:fixed;inset:0;z-index:120;background:var(--bg);display:none;flex-direction:column}
 .sheet.open{display:flex}
